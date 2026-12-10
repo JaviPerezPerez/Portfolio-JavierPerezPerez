@@ -2,6 +2,8 @@
 
 Habitación 3D Dark Fantasy interactiva (React + Vite + TS + R3F + GSAP + Tailwind v4 + i18next).
 
+**Web publicada:** https://portfolio-javierperezperez.pages.dev
+
 ```bash
 npm install
 npm run dev        # http://localhost:5173  ·  ?fx=low fuerza calidad baja
