@@ -1,0 +1,21 @@
+# Build de AWS Amplify Hosting (web estática: Vite → dist/)
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        # Vite 8 necesita Node ≥ 20.19
+        - nvm install 22
+        - nvm use 22
+        - node --version
+        - npm ci
+    build:
+      commands:
+        - npm run build
+  artifacts:
+    baseDirectory: dist
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - node_modules/**/*

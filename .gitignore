@@ -1,0 +1,13 @@
+node_modules
+dist
+*.local
+.DS_Store
+# El CV con datos personales (teléfono, dirección) no se publica en el repo
+*.pdf
+
+# Renders de revisión del pipeline de Blender
+blender/out/
+__pycache__/
+
+# Configuración local del entorno de Claude Code
+.claude/

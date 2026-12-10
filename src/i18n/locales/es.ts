@@ -1,0 +1,78 @@
+/**
+ * Textos de interfaz en español. Es la "fuente de verdad":
+ * `en.ts` está tipado contra esta forma, así que si falta una clave en inglés
+ * TypeScript da error. El contenido (proyectos, CV) vive en /data como Localized<>.
+ */
+const es = {
+  loading: {
+    title: 'Encendiendo las velas…',
+    tip: 'Consejo: haz clic en los objetos que brillan.',
+  },
+  hud: {
+    role: 'Desarrollador Full Stack',
+    back: 'Volver a la estancia',
+    close: 'Cerrar',
+    language: 'Cambiar idioma',
+    nav: 'Navegación por secciones',
+    hint: 'Explora la estancia: toca los objetos que brillan',
+  },
+  sections: {
+    about: { name: 'El Escritorio', short: 'Sobre mí' },
+    projects: { name: 'El Grimorio', short: 'Proyectos' },
+    skills: { name: 'Pergamino de Habilidades', short: 'Habilidades' },
+    contact: { name: 'El Cuervo Mensajero', short: 'Contacto' },
+  },
+  about: {
+    education: 'Formación',
+    experience: 'Experiencia',
+    present: 'Actualidad',
+  },
+  projects: {
+    intro: 'Cada proyecto es una misión completada (o por completar).',
+    featured: 'Misión principal',
+    backToList: 'Todas las misiones',
+    highlights: 'Logros',
+    stack: 'Tecnologías',
+    gallery: 'Galería',
+    galleryEmpty: 'Las ilustraciones de esta misión aún se están pintando.',
+    links: 'Enlaces',
+    status: {
+      completed: 'Completada',
+      'in-progress': 'En curso',
+      'coming-soon': 'Próximamente',
+    },
+    context: {
+      professional: 'Profesional',
+      academic: 'Académico',
+      personal: 'Personal',
+    },
+    linkKind: { repo: 'Código', demo: 'Demo', docs: 'Documentación' },
+  },
+  skills: {
+    stack: 'Arsenal técnico',
+    categories: {
+      frontend: 'Frontend',
+      backend: 'Backend',
+      database: 'Bases de datos',
+      devops: 'DevOps',
+      ai: 'IA',
+    },
+    tiers: { main: 'Dominio', solid: 'Competente', familiar: 'Iniciado' },
+    languages: 'Idiomas',
+    soft: 'Aptitudes',
+    experience: 'Experiencia',
+  },
+  contact: {
+    intro: '¿Tienes una misión para mí? Envía un mensaje y el cuervo lo llevará.',
+    email: 'Correo',
+    github: 'GitHub',
+    formTitle: 'Escribir un mensaje',
+    name: 'Tu nombre',
+    message: 'Mensaje',
+    send: 'Enviar con el cuervo',
+    note: 'Se abrirá tu cliente de correo con el mensaje preparado.',
+  },
+};
+
+export default es;
+export type Translation = typeof es;

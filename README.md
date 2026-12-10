@@ -1,0 +1,74 @@
+# Portfolio 3D · Javier Pérez Pérez
+
+Habitación 3D Dark Fantasy interactiva (React + Vite + TS + R3F + GSAP + Tailwind v4 + i18next).
+
+```bash
+npm install
+npm run dev        # http://localhost:5173  ·  ?fx=low fuerza calidad baja
+npm run build
+```
+
+## Arquitectura
+
+```
+src/
+├─ types/content.ts        Tipos de dominio: Lang, Localized<T>, View, Project, TimelineEntry…
+├─ data/                   CONTENIDO (lo único que tocas para añadir cosas)
+│  ├─ techs.ts             Registro de tecnologías → genera el tipo TechId
+│  ├─ projects.ts          Proyectos del Grimorio (ES/EN obligatorios por tipo)
+│  └─ profile.ts           Historia, formación, experiencia, idiomas, contacto
+├─ i18n/                   Textos de interfaz ES/EN (en.ts tipado contra es.ts) + helpers
+├─ store/useSceneStore.ts  Máquina de estados (zustand): view + phase + hovered…
+├─ scene/                  Todo lo 3D
+│  ├─ layout.ts            ANCHORS (posición de objetos) y PANEL (medidas UI↔cámara)
+│  ├─ camera/shots.ts      Encuadres + adaptación a aspect ratio y al panel
+│  ├─ camera/CameraRig.tsx Único dueño de la cámara (GSAP sobre un rig virtual)
+│  ├─ Interactive.tsx      Envoltorio clicable (hover, marcador de misión, etiqueta)
+│  ├─ HoverLight.tsx       Una sola luz de realce compartida
+│  ├─ painted/textures.ts  Texturas "pintadas a mano" procedurales (madera, piedra, tejas,
+│  │                       adoquines, laca pandaren, vidrieras, estandartes, pergaminos)
+│  ├─ diorama/             Isla flotante, exterior (árboles, faroles, poste de señales),
+│  │                       edificio (taberna tudor + remates pandaren) y mobiliario
+│  ├─ objects/             Objetos interactivos: escritorio, grimorio, tablón, cuervo
+│  └─ props/Flames.tsx     Velas y antorchas con parpadeo
+└─ ui/                     HUD, panel responsive, pantalla de carga, secciones
+```
+
+## Flujo de estados
+
+```
+loading ─(Suspense listo + fade)→ intro ─tween→ idle
+idle ─goTo(sección)→ moving ─tween→ focused (panel visible)
+focused ─goTo(otra)→ moving → focused
+focused ─Esc / clic en vacío / volver→ moving → idle
+```
+
+Los objetos 3D y el HUD solo llaman a `goTo()`. Solo `CameraRig` mueve la cámara.
+
+## Añadir un proyecto
+Copia un bloque en `src/data/projects.ts`. Imágenes en `public/projects/<id>/`.
+
+## Sustituir placeholders por modelos de Blender
+1. Exporta cada objeto como `.glb` (Draco + texturas webp/KTX2) con el origen igual que el placeholder.
+2. Ponlo en `public/models/` y crea el componente con `useGLTF('/models/desk.glb')`.
+3. Reemplaza `<Desk />` dentro de su `<Interactive>` en `scene/Room.tsx`.
+La pantalla de carga ya espera a Suspense + `useProgress`, no hay que tocarla.
+
+## Modelos 3D con Blender (generados por script)
+
+Los modelos de `public/models/*.glb` se generan con Python dentro de Blender, sin abrir la interfaz:
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b -P blender/build.py              # todos
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b -P blender/build.py -- raven desk # solo esos
+```
+
+- `blender/lib/core.py`: primitivas (cajas biseladas, tornos, láminas curvadas…) en coordenadas de three.js,
+  materiales "pintados" (veta de madera, piedra, pergamino) y el horneado: luz cenital + oclusión ambiental +
+  brillo de aristas se hornean en una textura única por modelo, que se exporta en WebP dentro del `.glb`.
+- `blender/assets/<nombre>.py`: un modelo por archivo, con `build()` → `(objetos, tamaño_textura)`.
+- `blender/out/`: textura horneada y render de revisión de cada modelo (no se sube al repositorio).
+- En React, `useBaked('<nombre>')` (src/scene/models/useBaked.ts) los carga; lo que brilla o se mueve
+  (pantalla, runas, velas, ojos del cuervo) sigue en el componente para poder animarlo.
+
+Para añadir uno: crear `blender/assets/<nombre>.py`, añadirlo a `ASSETS` en `build.py` y a `MODELS` en `useBaked.ts`.
