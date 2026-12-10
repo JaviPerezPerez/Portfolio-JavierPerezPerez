@@ -72,3 +72,12 @@ Los modelos de `public/models/*.glb` se generan con Python dentro de Blender, si
   (pantalla, runas, velas, ojos del cuervo) sigue en el componente para poder animarlo.
 
 Para añadir uno: crear `blender/assets/<nombre>.py`, añadirlo a `ASSETS` en `build.py` y a `MODELS` en `useBaked.ts`.
+
+## Despliegue (Cloudflare Pages)
+
+La web es estática y se publica en Cloudflare Pages conectada a este repositorio:
+cada push a `main` la vuelve a construir y publicar.
+
+- Build command: `npm run build`
+- Build output directory: `dist`
+- Versión de Node: la fija `.node-version` (22; Vite 8 necesita ≥ 20.19)
