@@ -3,7 +3,6 @@ import type { Localized, TimelineEntry } from '@/types/content';
 export const profile = {
   name: 'Javier Pérez Pérez',
   email: 'javiperezperez265@gmail.com',
-  // TODO(Javier): pon tu usuario real de GitHub.
   github: 'https://github.com/JaviPerezPerez',
   location: 'Güímar, Tenerife',
 
@@ -11,13 +10,13 @@ export const profile = {
   story: {
     es: [
       'Desde pequeño me han atrapado los videojuegos: no solo jugarlos, también entender cómo estaban hechos por dentro.',
-      'Mi favorito siempre ha sido World of Warcraft. También intenté abrirme paso en la escena competitiva de Fortnite y Valorant, y de ahí me quedé con algo que aplico al código: practicar, analizar los errores y mejorar cada día.',
+      'Esa curiosidad me llevó a la programación, y del juego competitivo me quedé con algo que aplico al código: practicar, analizar los errores y mejorar cada día.',
       'Fuera de la pantalla me gusta el deporte: otra forma de competir, entrenar y superarme.',
       'Hoy soy desarrollador Full Stack con doble titulación DAM + DAW: interfaces con React y Vue, backends en Java y Python, y automatización para que los equipos trabajen mejor.',
     ],
     en: [
       'Ever since I was a kid I have been hooked on video games: not just playing them, but understanding how they were built.',
-      'My favourite has always been World of Warcraft. I also tried to make my way in the Fortnite and Valorant competitive scenes, and I took something from it that I apply to code: practise, analyse mistakes and get better every day.',
+      'That curiosity led me to programming, and from competitive gaming I kept something I apply to code: practise, analyse mistakes and get better every day.',
       'Away from the screen I love sports: another way to compete, train and push myself.',
       "Today I'm a Full Stack developer with a double DAM + DAW qualification: React and Vue interfaces, Java and Python backends, and automation that helps teams work better.",
     ],
