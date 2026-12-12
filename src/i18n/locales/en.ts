@@ -31,6 +31,8 @@ const en: Translation = {
     highlights: 'Achievements',
     stack: 'Tech stack',
     gallery: 'Gallery',
+    galleryPrev: 'Previous image',
+    galleryNext: 'Next image',
     galleryEmpty: 'The illustrations for this quest are still being painted.',
     links: 'Links',
     status: {

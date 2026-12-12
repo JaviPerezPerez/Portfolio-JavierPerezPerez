@@ -34,6 +34,8 @@ const es = {
     highlights: 'Logros',
     stack: 'Tecnologías',
     gallery: 'Galería',
+    galleryPrev: 'Imagen anterior',
+    galleryNext: 'Imagen siguiente',
     galleryEmpty: 'Las ilustraciones de esta misión aún se están pintando.',
     links: 'Enlaces',
     status: {

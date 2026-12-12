@@ -1,10 +1,11 @@
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { sortedProjects, PROJECTS } from '@/data/projects';
 import { TECHS } from '@/data/techs';
 import { formatPeriod, useLang } from '@/i18n';
 import { useSceneStore } from '@/store/useSceneStore';
-import type { Project, ProjectStatus } from '@/types/content';
-import { BackIcon, ExternalIcon } from '../icons';
+import type { Project, ProjectImage, ProjectStatus } from '@/types/content';
+import { BackIcon, ExternalIcon, NextIcon } from '../icons';
 
 const STATUS_STYLE: Record<ProjectStatus, string> = {
   completed: 'border-arcane/50 text-arcane',
@@ -74,6 +75,89 @@ function ProjectList() {
   );
 }
 
+const ARROW_BTN =
+  'absolute top-1/2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-gold/50 bg-black/70 text-gold shadow-[0_0_12px_rgb(0_0_0/0.6)] backdrop-blur-sm transition hover:bg-gold/20 focus-visible:outline-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-0';
+
+function Gallery({ images }: { images: ProjectImage[] }) {
+  const { t } = useTranslation();
+  const lang = useLang();
+  const listRef = useRef<HTMLUListElement>(null);
+  const [index, setIndex] = useState(0);
+
+  const goTo = (i: number) => {
+    const list = listRef.current;
+    const item = list?.children[i] as HTMLElement | undefined;
+    if (!list || !item) return;
+    list.scrollTo({ left: item.offsetLeft - (list.clientWidth - item.clientWidth) / 2, behavior: 'smooth' });
+  };
+
+  /** Índice de la imagen más cercana al centro del carrusel. */
+  const onScroll = () => {
+    const list = listRef.current;
+    if (!list) return;
+    const center = list.scrollLeft + list.clientWidth / 2;
+    let best = 0;
+    let bestDist = Infinity;
+    Array.from(list.children).forEach((el, i) => {
+      const e = el as HTMLElement;
+      const d = Math.abs(e.offsetLeft + e.clientWidth / 2 - center);
+      if (d < bestDist) [best, bestDist] = [i, d];
+    });
+    setIndex(best);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      goTo(Math.min(index + 1, images.length - 1));
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      goTo(Math.max(index - 1, 0));
+    }
+  };
+
+  return (
+    <div className="space-y-2" onKeyDown={onKeyDown}>
+      <div className="relative">
+        <button type="button" aria-label={t('projects.galleryPrev')} disabled={index === 0} onClick={() => goTo(index - 1)} className={`${ARROW_BTN} left-1`}>
+          <BackIcon />
+        </button>
+        <ul ref={listRef} onScroll={onScroll} className="thin-scroll -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2">
+          {images.map((img) => (
+            <li key={img.src} className="w-[85%] shrink-0 snap-center">
+              <a href={img.src} target="_blank" rel="noreferrer" className="block focus-visible:outline-2 focus-visible:outline-gold">
+                <img
+                  src={img.src}
+                  alt={img.alt[lang]}
+                  loading="lazy"
+                  className="h-auto w-full rounded-sm border border-parchment/15 transition hover:border-gold/50"
+                />
+              </a>
+            </li>
+          ))}
+        </ul>
+        <button
+          type="button"
+          aria-label={t('projects.galleryNext')}
+          disabled={index === images.length - 1}
+          onClick={() => goTo(index + 1)}
+          className={`${ARROW_BTN} right-1`}
+        >
+          <NextIcon />
+        </button>
+      </div>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-[11px] text-parchment/60" aria-live="polite">
+          {images[index].alt[lang]}
+        </p>
+        <span className="shrink-0 font-mono text-[11px] text-gold/80">
+          {index + 1} / {images.length}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function ProjectDetail({ project: p }: { project: Project }) {
   const { t } = useTranslation();
   const lang = useLang();
@@ -107,21 +191,7 @@ function ProjectDetail({ project: p }: { project: Project }) {
       <section>
         <h4 className="mb-2 font-display text-xs tracking-[0.2em] text-gold uppercase">{t('projects.gallery')}</h4>
         {p.gallery.length > 0 ? (
-          <ul className="thin-scroll -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2">
-            {p.gallery.map((img) => (
-              <li key={img.src} className="w-[85%] shrink-0 snap-center">
-                <a href={img.src} target="_blank" rel="noreferrer" className="block focus-visible:outline-2 focus-visible:outline-gold">
-                  <img
-                    src={img.src}
-                    alt={img.alt[lang]}
-                    loading="lazy"
-                    className="h-auto w-full rounded-sm border border-parchment/15 transition hover:border-gold/50"
-                  />
-                </a>
-                <p className="mt-1.5 text-[11px] text-parchment/55">{img.alt[lang]}</p>
-              </li>
-            ))}
-          </ul>
+          <Gallery key={p.id} images={p.gallery} />
         ) : (
           <div className="grid aspect-video place-items-center rounded-sm border border-dashed border-rune/30 bg-[radial-gradient(circle_at_50%_40%,rgb(166_139_255/0.15),transparent_70%)] p-6 text-center text-xs text-parchment/50">
             <div>
