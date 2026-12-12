@@ -4,6 +4,8 @@ dist
 .DS_Store
 # El CV con datos personales (teléfono, dirección) no se publica en el repo
 *.pdf
+# …salvo la documentación técnica
+!docs/*.pdf
 
 # Renders de revisión del pipeline de Blender
 blender/out/

@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Cómo funciona el código · Portfolio 3D de Javier Pérez Pérez</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  @page { size: A4; margin: 18mm 17mm 20mm; }
+  @page :first { margin: 0; }
+  :root { --gold:#a87a24; --ink:#1d1824; --muted:#5d5566; --line:#e4dccb; --soft:#faf6ee; --arcane:#1f8a84; --rune:#6a4fd0; }
+  * { box-sizing: border-box; }
+  body { font-family: Inter, system-ui, sans-serif; color: var(--ink); font-size: 9.7pt; line-height: 1.5; margin: 0; }
+  h1, h2, h3 { font-family: Cinzel, Georgia, serif; color: var(--ink); line-height: 1.2; }
+  h2 { font-size: 17pt; margin: 0 0 4mm; padding-bottom: 2mm; border-bottom: 1.5px solid var(--gold); break-after: avoid; }
+  h2 .n { color: var(--gold); margin-right: 3mm; }
+  h3 { font-size: 11pt; margin: 4.5mm 0 1.8mm; break-after: avoid; }
+  p { margin: 0 0 2.6mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; }
+  li { margin-bottom: 1.2mm; }
+  code { font-family: "JetBrains Mono", monospace; font-size: 8.6pt; background: #f2ece0; padding: 0.3mm 1.2mm; border-radius: 1mm; color: #5a3d0e; }
+  pre { font-family: "JetBrains Mono", monospace; font-size: 8.2pt; line-height: 1.45; background: #1b1622; color: #ecdfc4; padding: 3.5mm 4mm; border-radius: 1.5mm; margin: 0 0 4mm; white-space: pre-wrap; break-inside: avoid; }
+  pre .c { color: #9a8fa8; } pre .k { color: #d9a441; } pre .s { color: #5ee7df; }
+  section { break-before: page; }
+  section.first { break-before: auto; }
+  .note { border-left: 3px solid var(--arcane); background: #eef7f6; padding: 2.5mm 4mm; margin: 0 0 4mm; border-radius: 0 1.5mm 1.5mm 0; break-inside: avoid; }
+  .note b { color: var(--arcane); }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 9pt; break-inside: avoid; }
+  th { text-align: left; font-weight: 600; background: var(--soft); border-bottom: 1.5px solid var(--gold); padding: 1.8mm 2.5mm; }
+  td { border-bottom: 1px solid var(--line); padding: 1.8mm 2.5mm; vertical-align: top; }
+  td:first-child { white-space: nowrap; }
+
+  /* Portada */
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .cover { height: 296mm; display: flex; flex-direction: column; justify-content: space-between; background: #110e17; color: #ecdfc4; margin: 0; padding: 34mm 26mm 26mm; break-after: page; position: relative; overflow: hidden; }
+  .cover::before { content:""; position:absolute; inset:10mm; border:1px solid rgba(217,164,65,.45); pointer-events:none; }
+  .cover .kicker { font-family: "JetBrains Mono", monospace; color: #d9a441; letter-spacing: .25em; font-size: 9pt; text-transform: uppercase; }
+  .cover h1 { color: #ecdfc4; font-size: 34pt; margin: 6mm 0 4mm; letter-spacing: .02em; }
+  .cover .sub { font-size: 13pt; color: #c9bba0; max-width: 140mm; }
+  .cover .rune { width: 46mm; height: 46mm; margin: 12mm 0; }
+  .cover .meta { font-size: 9.5pt; color: #a99f8c; line-height: 1.8; }
+  .cover .meta b { color: #ecdfc4; font-weight: 600; }
+  .stack { display: flex; flex-wrap: wrap; gap: 2mm; margin-top: 6mm; }
+  .stack span { font-family: "JetBrains Mono", monospace; font-size: 8pt; border: 1px solid rgba(217,164,65,.5); color: #ecdfc4; padding: 1mm 2.5mm; border-radius: 1mm; }
+
+  /* Índice */
+  .toc { list-style: none; padding: 0; columns: 1; }
+  .toc li { display: flex; gap: 4mm; padding: 2.2mm 0; border-bottom: 1px dotted var(--line); font-size: 10.5pt; }
+  .toc li .n { font-family: Cinzel, serif; color: var(--gold); width: 8mm; }
+  .toc li .d { color: var(--muted); font-size: 9pt; margin-left: auto; text-align: right; max-width: 85mm; }
+
+  /* Diagramas */
+  .flow { display: flex; align-items: stretch; gap: 0; margin: 2mm 0 5mm; break-inside: avoid; }
+  .flow .box { flex: 1; border: 1.3px solid var(--gold); background: var(--soft); border-radius: 1.5mm; padding: 2.5mm 3mm; font-size: 8.6pt; }
+  .flow .box b { display: block; font-family: Cinzel, serif; font-size: 9.5pt; margin-bottom: 1mm; }
+  .flow .box code { font-size: 7.6pt; }
+  .flow .arrow { display: flex; align-items: center; justify-content: center; width: 7mm; color: var(--gold); font-size: 13pt; }
+  .states { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2mm; margin: 2mm 0 2mm; break-inside: avoid; }
+  .state { text-align: center; border-radius: 1.5mm; padding: 2.5mm 1mm; font-family: "JetBrains Mono", monospace; font-size: 9pt; font-weight: 600; border: 1.3px solid; }
+  .state small { display: block; font-family: Inter, sans-serif; font-weight: 400; font-size: 7.6pt; color: var(--muted); margin-top: .8mm; }
+  .s1 { border-color:#8a8296; background:#f3f1f6; } .s2 { border-color:var(--rune); background:#f1edfc; } .s3 { border-color:var(--gold); background:#fbf4e4; } .s4 { border-color:#c4651f; background:#fdf0e6; } .s5 { border-color:var(--arcane); background:#e8f6f5; }
+  .layers { display: grid; grid-template-columns: 1fr; gap: 1.6mm; margin: 2mm 0 5mm; break-inside: avoid; }
+  .layer { display: flex; gap: 4mm; align-items: center; border: 1px solid var(--line); border-radius: 1.5mm; padding: 2.2mm 3.5mm; background: #fff; }
+  .layer .z { font-family: "JetBrains Mono", monospace; font-size: 8pt; color: #fff; background: var(--ink); border-radius: 1mm; padding: .6mm 2mm; white-space: nowrap; }
+  .layer .t { font-weight: 600; width: 38mm; }
+  .layer .d { color: var(--muted); font-size: 9pt; }
+  .tree { font-family: "JetBrains Mono", monospace; font-size: 8.3pt; line-height: 1.5; background: var(--soft); border: 1px solid var(--line); border-radius: 1.5mm; padding: 3.5mm 4mm; white-space: pre; margin: 0 0 4mm; break-inside: avoid; }
+  .tree .c { color: var(--muted); }
+  .tree .f { color: #7a4f0d; font-weight: 600; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .card { border: 1px solid var(--line); border-radius: 1.5mm; padding: 3mm 3.5mm; background: #fff; break-inside: avoid; margin-bottom: 4mm; }
+  .card h4 { margin: 0 0 1.5mm; font-size: 10pt; }
+  .card p { font-size: 9pt; margin: 0; color: #3a3442; }
+  .recipe { counter-reset: step; }
+</style>
+</head>
+<body>
+
+<!-- ═════════════ PORTADA ═════════════ -->
+<div class="cover">
+  <div>
+    <div class="kicker">Documentación técnica</div>
+    <h1>Cómo funciona el código</h1>
+    <div class="sub">Guía del portfolio 3D interactivo de Javier Pérez Pérez: una taberna de fantasía oscura sobre una isla flotante, hecha con React y Three.js.</div>
+    <svg class="rune" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="44" fill="none" stroke="#d9a441" stroke-width="1" opacity=".55"/>
+      <circle cx="50" cy="50" r="36" fill="none" stroke="#d9a441" stroke-width=".6" stroke-dasharray="4 6"/>
+      <path d="M50 18 L64 50 L50 82 L36 50 Z" fill="none" stroke="#d9a441" stroke-width="1.3"/>
+      <circle cx="50" cy="50" r="3" fill="#d9a441"/>
+    </svg>
+    <div class="stack">
+      <span>React 19</span><span>TypeScript</span><span>Vite 8</span><span>Three.js</span><span>React Three Fiber</span><span>drei</span><span>GSAP</span><span>Zustand</span><span>Tailwind CSS v4</span><span>i18next</span><span>Blender + Python</span><span>Cloudflare Pages</span>
+    </div>
+  </div>
+  <div class="meta">
+    <b>Repositorio:</b> github.com/JaviPerezPerez/Portfolio-JavierPerezPerez<br/>
+    <b>Web publicada:</b> portfolio-javierperezperez.pages.dev<br/>
+    <b>Fecha:</b> diciembre de 2026
+  </div>
+</div>
+
+<!-- ═════════════ ÍNDICE ═════════════ -->
+<section class="first">
+  <h2>Índice</h2>
+  <ul class="toc">
+    <li><span class="n">1</span>Visión general<span class="d">Qué es la web y con qué está hecha</span></li>
+    <li><span class="n">2</span>Estructura del proyecto<span class="d">Carpetas y responsabilidad de cada una</span></li>
+    <li><span class="n">3</span>Arranque de la aplicación<span class="d">De index.html a la primera imagen</span></li>
+    <li><span class="n">4</span>La máquina de estados<span class="d">El store de Zustand que lo coordina todo</span></li>
+    <li><span class="n">5</span>La escena 3D<span class="d">Canvas, diorama, objetos interactivos, luces</span></li>
+    <li><span class="n">6</span>La cámara<span class="d">CameraRig, encuadres y adaptación a la pantalla</span></li>
+    <li><span class="n">7</span>La interfaz (HUD y paneles)<span class="d">Carga, barra, panel lateral y las 4 secciones</span></li>
+    <li><span class="n">8</span>Contenido, tipos e idiomas<span class="d">data/, types/ e i18n</span></li>
+    <li><span class="n">9</span>Modelos 3D con Blender<span class="d">Pipeline en Python y carga en React</span></li>
+    <li><span class="n">10</span>Rendimiento<span class="d">Decisiones para que vaya fluido en móvil</span></li>
+    <li><span class="n">11</span>Compilación y despliegue<span class="d">Scripts de npm y Cloudflare Pages</span></li>
+    <li><span class="n">12</span>Recetas de cambios habituales<span class="d">Paso a paso para las tareas más comunes</span></li>
+  </ul>
+
+  <h3>Cómo leer esta guía</h3>
+  <p>Cada capítulo explica una parte del código y nombra los archivos donde vive. Las rutas son relativas a la raíz del repositorio (por ejemplo, <code>src/scene/camera/CameraRig.tsx</code>). No hace falta leerla entera: si quieres cambiar algo concreto, ve directamente al capítulo 12.</p>
+  <div class="note"><b>Idea clave.</b> Toda la web gira en torno a una sola pieza de estado: qué sección se está viendo (<code>view</code>) y en qué momento del movimiento de cámara estamos (<code>phase</code>). La escena 3D, la cámara y la interfaz solo leen ese estado o piden cambiarlo; nunca se hablan entre sí directamente.</div>
+</section>
+
+<!-- ═════════════ 1 ═════════════ -->
+<section>
+  <h2><span class="n">1</span>Visión general</h2>
+  <p>El portfolio es una <b>web estática de una sola página</b>. Al entrar se ve una isla flotante en un cielo nocturno con una taberna de vigas de madera. Dentro hay cuatro objetos que brillan; cada uno abre una sección del currículum:</p>
+  <table>
+    <tr><th>Objeto 3D</th><th>Sección</th><th>Contenido</th></tr>
+    <tr><td>Escritorio con monitor</td><td><code>about</code> · Sobre mí</td><td>Terminal donde se “teclea” la historia, formación, experiencia e idiomas.</td></tr>
+    <tr><td>Atril con el grimorio</td><td><code>projects</code> · El Grimorio</td><td>Lista de proyectos y ficha de cada uno con galería de capturas.</td></tr>
+    <tr><td>Tablón de misiones</td><td><code>skills</code> · Habilidades</td><td>Tecnologías agrupadas por categoría y nivel.</td></tr>
+    <tr><td>Cuervo mensajero</td><td><code>contact</code> · Contacto</td><td>Formulario que abre el cliente de correo y enlaces.</td></tr>
+  </table>
+  <p>Al hacer clic en un objeto (o en la barra inferior), la cámara vuela hasta él y, al llegar, aparece un panel con el contenido. Con <code>Esc</code>, el botón de volver o un clic en el vacío, la cámara regresa a la vista general.</p>
+
+  <h3>Tecnologías y para qué se usa cada una</h3>
+  <table>
+    <tr><th>Tecnología</th><th>Papel en el proyecto</th></tr>
+    <tr><td>React 19 + TypeScript</td><td>Toda la aplicación son componentes. TypeScript obliga a que el contenido esté completo (por ejemplo, que cada texto tenga versión ES y EN).</td></tr>
+    <tr><td>Vite 8</td><td>Servidor de desarrollo con recarga en caliente y empaquetado para producción. El alias <code>@</code> apunta a <code>src/</code>.</td></tr>
+    <tr><td>Three.js + React Three Fiber</td><td>Motor 3D. R3F permite escribir la escena como componentes JSX (<code>&lt;mesh&gt;</code>, <code>&lt;pointLight&gt;</code>…).</td></tr>
+    <tr><td>@react-three/drei</td><td>Utilidades ya hechas: carga de GLB, estrellas, chispas, etiquetas HTML en 3D, monitor de rendimiento.</td></tr>
+    <tr><td>@react-three/postprocessing</td><td>Efectos de imagen: resplandor (bloom), saturación y viñeta.</td></tr>
+    <tr><td>GSAP</td><td>Animaciones: vuelos de cámara, entrada de paneles, fundido de la pantalla de carga.</td></tr>
+    <tr><td>Zustand</td><td>Store global mínimo con el estado de la escena (capítulo 4).</td></tr>
+    <tr><td>Tailwind CSS v4</td><td>Estilos de la interfaz. Los colores del tema (oro, pergamino, arcano…) se definen en <code>src/index.css</code>.</td></tr>
+    <tr><td>i18next</td><td>Textos de la interfaz en español e inglés, con detección del idioma del navegador.</td></tr>
+    <tr><td>Blender + Python</td><td>Los modelos 3D se generan por script, sin modelar a mano (capítulo 9).</td></tr>
+  </table>
+</section>
+
+<!-- ═════════════ 2 ═════════════ -->
+<section>
+  <h2><span class="n">2</span>Estructura del proyecto</h2>
+<div class="tree"><span class="f">index.html</span>              <span class="c">Página base: fuentes, favicon y el &lt;div id="root"&gt;</span>
+<span class="f">vite.config.ts</span>          <span class="c">Plugins de React y Tailwind, alias @ → src/</span>
+<span class="f">public/</span>                 <span class="c">Se sirve tal cual</span>
+├─ models/*.glb          <span class="c">Modelos 3D generados por Blender</span>
+├─ draco/                <span class="c">Decodificador de geometría comprimida</span>
+├─ projects/&lt;id&gt;/*.webp  <span class="c">Capturas de la galería de cada proyecto</span>
+└─ favicon.svg …
+<span class="f">src/</span>
+├─ main.tsx              <span class="c">Punto de entrada: registra GSAP, carga i18n y CSS, monta &lt;App/&gt;</span>
+├─ App.tsx               <span class="c">Compone las 4 capas: escena, HUD, panel, carga</span>
+├─ index.css             <span class="c">Tema de Tailwind y estilos propios (marco del panel, etiquetas…)</span>
+├─ types/content.ts      <span class="c">Tipos del dominio: Lang, Localized, Project, View…</span>
+├─ data/                 <span class="c">CONTENIDO: lo único que hay que tocar para actualizar el CV</span>
+│  ├─ profile.ts         <span class="c">Historia, formación, experiencia, idiomas, contacto</span>
+│  ├─ projects.ts        <span class="c">Proyectos del Grimorio</span>
+│  └─ techs.ts           <span class="c">Registro de tecnologías</span>
+├─ i18n/                 <span class="c">Textos de interfaz ES/EN y utilidades de idioma</span>
+├─ store/useSceneStore.ts <span class="c">Máquina de estados global</span>
+├─ scene/                <span class="c">TODO LO 3D</span>
+│  ├─ Experience.tsx     <span class="c">&lt;Canvas&gt;, efectos, calidad adaptativa</span>
+│  ├─ Room.tsx           <span class="c">Monta el diorama y coloca los objetos</span>
+│  ├─ Interactive.tsx    <span class="c">Envoltorio clicable de cada objeto</span>
+│  ├─ HoverLight.tsx · Lights.tsx · palette.ts · layout.ts
+│  ├─ camera/            <span class="c">CameraRig.tsx y shots.ts (encuadres)</span>
+│  ├─ diorama/           <span class="c">Isla, exterior, edificio, mobiliario</span>
+│  ├─ objects/           <span class="c">Escritorio, Grimorio, Tablón, Cuervo</span>
+│  ├─ props/Flames.tsx   <span class="c">Velas y antorchas con parpadeo</span>
+│  ├─ painted/textures.ts <span class="c">Texturas procedurales con Canvas 2D</span>
+│  └─ models/useBaked.ts <span class="c">Carga de los .glb de Blender</span>
+└─ ui/                   <span class="c">Interfaz HTML encima del 3D</span>
+   ├─ Hud.tsx · SectionPanel.tsx · LoadingScreen.tsx · LanguageToggle.tsx · icons.tsx
+   └─ sections/          <span class="c">AboutTerminal, ProjectsBoard, SkillsScroll, ContactRaven</span>
+<span class="f">blender/</span>                <span class="c">Generador de modelos 3D en Python</span>
+├─ build.py · lib/core.py · assets/&lt;modelo&gt;.py
+</div>
+  <div class="note"><b>Regla de oro.</b> Para cambiar <i>qué se dice</i> se toca <code>src/data/</code> o <code>src/i18n/locales/</code>. Para cambiar <i>cómo se ve o se comporta</i> se toca <code>src/scene/</code> o <code>src/ui/</code>. Las dos cosas están separadas a propósito.</div>
+</section>
+
+<!-- ═════════════ 3 ═════════════ -->
+<section>
+  <h2><span class="n">3</span>Arranque de la aplicación</h2>
+  <div class="flow">
+    <div class="box"><b>index.html</b>Carga fuentes y <code>src/main.tsx</code></div>
+    <div class="arrow">→</div>
+    <div class="box"><b>main.tsx</b>Registra GSAP, inicializa i18n y CSS, monta <code>&lt;App/&gt;</code></div>
+    <div class="arrow">→</div>
+    <div class="box"><b>App.tsx</b>Apila las 4 capas y escucha <code>Esc</code></div>
+    <div class="arrow">→</div>
+    <div class="box"><b>Suspense</b>Descarga los 18 modelos y monta la escena</div>
+    <div class="arrow">→</div>
+    <div class="box"><b>Intro</b>Fundido de la carga y vuelo de cámara</div>
+  </div>
+
+  <h3>Las cuatro capas de App.tsx</h3>
+  <p><code>App</code> no contiene lógica propia: pone una encima de otra cuatro capas a pantalla completa y añade un atajo de teclado (<code>Esc</code> → volver a la vista general).</p>
+  <div class="layers">
+    <div class="layer"><span class="z">z-50</span><span class="t">LoadingScreen</span><span class="d">Pantalla de carga con runa girando. Desaparece cuando todo está listo.</span></div>
+    <div class="layer"><span class="z">z-30</span><span class="t">SectionPanel</span><span class="d">Panel con el contenido de la sección. Solo existe cuando la cámara ha llegado.</span></div>
+    <div class="layer"><span class="z">z-20</span><span class="t">Hud</span><span class="d">Nombre, selector de idioma, botón volver y barra inferior de secciones.</span></div>
+    <div class="layer"><span class="z">fondo</span><span class="t">Experience</span><span class="d">El <code>&lt;Canvas&gt;</code> de Three.js con toda la escena 3D.</span></div>
+  </div>
+
+  <h3>Cómo se sabe que la escena ya cargó</h3>
+  <p>Los modelos se cargan con <code>useGLTF</code>, que “suspende” el componente hasta que el archivo llega. En <code>Experience.tsx</code> la escena está dentro de <code>&lt;Suspense&gt;</code> junto a un componente vacío, <code>SceneReady</code>, que solo se monta cuando todo lo de dentro ha terminado. En ese momento llama a <code>setSceneReady()</code> en el store.</p>
+  <p><code>LoadingScreen</code> espera tres condiciones a la vez: <code>sceneReady</code>, que <code>useProgress</code> no tenga descargas activas y que hayan pasado al menos 1,2 s (para que la pantalla no parpadee en conexiones rápidas). Entonces llama a <code>startIntro()</code>, hace un fundido con GSAP y se desmonta.</p>
+</section>
+
+<!-- ═════════════ 4 ═════════════ -->
+<section>
+  <h2><span class="n">4</span>La máquina de estados</h2>
+  <p>Archivo: <code>src/store/useSceneStore.ts</code>. Es un store de Zustand: un objeto global que cualquier componente puede leer con <code>useSceneStore(s =&gt; s.campo)</code> y que solo vuelve a pintar el componente cuando ese campo cambia.</p>
+
+  <h3>Las fases de la cámara (<code>phase</code>)</h3>
+  <div class="states">
+    <div class="state s1">loading<small>descargando modelos</small></div>
+    <div class="state s2">intro<small>primer vuelo de cámara</small></div>
+    <div class="state s3">idle<small>vista general, se puede explorar</small></div>
+    <div class="state s4">moving<small>la cámara está volando</small></div>
+    <div class="state s5">focused<small>llegó: panel visible</small></div>
+  </div>
+<pre>loading ──(modelos listos + fundido)──▶ intro ──fin del vuelo──▶ idle
+idle    ──goTo('projects')──▶ moving ──fin del vuelo──▶ focused   <span class="c">(aparece el panel)</span>
+focused ──goTo('skills')──▶ moving ──▶ focused                     <span class="c">(salta de sección a sección)</span>
+focused ──goTo('overview') · Esc · clic en el vacío──▶ moving ──▶ idle</pre>
+
+  <h3>Campos del store</h3>
+  <table>
+    <tr><th>Campo</th><th>Significado</th></tr>
+    <tr><td><code>view</code></td><td>Qué se mira: <code>'overview'</code> o una sección (<code>about</code>, <code>projects</code>, <code>skills</code>, <code>contact</code>).</td></tr>
+    <tr><td><code>phase</code></td><td>Momento del movimiento de cámara (tabla de arriba).</td></tr>
+    <tr><td><code>hovered</code></td><td>Objeto bajo el ratón, para resaltarlo y mostrar su etiqueta.</td></tr>
+    <tr><td><code>sceneReady</code></td><td>La escena 3D terminó de cargar.</td></tr>
+    <tr><td><code>quality</code></td><td><code>'high'</code> o <code>'low'</code>. Con <code>?fx=low</code> en la URL se fuerza la baja.</td></tr>
+    <tr><td><code>activeProjectId</code></td><td>Proyecto abierto dentro del Grimorio (<code>null</code> = listado).</td></tr>
+  </table>
+
+  <h3>Quién puede cambiar qué</h3>
+  <ul>
+    <li><b>Objetos 3D, HUD y teclado</b> solo llaman a <code>goTo(view)</code>. Esta función ignora la petición durante la carga o el intro, y si ya estás en esa vista. Si no, pone <code>phase = 'moving'</code>.</li>
+    <li><b>CameraRig</b> es el único que escribe <code>phase</code> al terminar un vuelo (<code>idle</code> o <code>focused</code>).</li>
+    <li><b>El panel</b> usa el selector <code>selectPanelOpen</code>: está abierto solo si <code>view ≠ 'overview'</code> y <code>phase = 'focused'</code>. Así nunca aparece a mitad de un vuelo.</li>
+  </ul>
+  <div class="note"><b>Por qué así.</b> Si cada componente moviera la cámara por su cuenta, dos clics rápidos podrían lanzar dos animaciones que se pelean. Con un único “dueño” de la cámara y un estado central, cualquier secuencia de clics acaba en un estado coherente.</div>
+</section>
+
+<!-- ═════════════ 5 ═════════════ -->
+<section>
+  <h2><span class="n">5</span>La escena 3D</h2>
+
+  <h3>Experience.tsx: el lienzo</h3>
+  <p>Crea el <code>&lt;Canvas&gt;</code> de React Three Fiber con sombras suaves, niebla violeta y color de fondo. Dentro coloca, por orden:</p>
+  <ul>
+    <li><code>PerformanceMonitor</code>: mide los FPS. Si bajan, reduce la resolución de renderizado a 1× y pasa la calidad a <code>low</code> (se quitan los efectos). Si suben, la vuelve a subir.</li>
+    <li><code>CameraRig</code> y <code>Lights</code>: cámara (capítulo 6) y luces globales con la cúpula de cielo y las estrellas.</li>
+    <li><code>&lt;Suspense&gt;</code> con <code>Room</code>: todo lo que depende de modelos descargados.</li>
+    <li><code>EffectComposer</code> (solo en calidad alta): <i>bloom</i> para que brillen velas, runas y pantallas; algo más de saturación; viñeta en los bordes.</li>
+  </ul>
+  <p>Además, <code>onPointerMissed</code> detecta un clic que no toca ningún objeto: si hay una sección abierta, vuelve a la vista general.</p>
+
+  <h3>Room.tsx: el diorama</h3>
+  <p>Es el “plano” de la escena. Monta la isla (<code>Island</code>), el exterior con árboles, faroles y poste de señales (<code>Outdoor</code>), el edificio con chimenea, ventana-luna y estandartes (<code>Building</code>) y el mobiliario: alfombra, mesa, barriles, estantería, armero…</p>
+  <p>Después coloca los cuatro objetos interactivos, cada uno dentro de un <code>&lt;Interactive&gt;</code> y en la posición que dicta <code>ANCHORS</code> de <code>layout.ts</code>. Esa misma constante la usa la cámara para saber adónde mirar, así que mover un objeto no descuadra su plano.</p>
+
+  <h3>Interactive.tsx: objetos clicables</h3>
+  <p>Envoltorio genérico que añade a cualquier objeto:</p>
+  <ul>
+    <li><b>Hover</b> (solo con ratón): cursor de mano, el objeto crece un 3,5 % y aparece una etiqueta HTML con el nombre de la sección.</li>
+    <li><b>Marcador de misión</b>: un rombo dorado flotante que late. Solo se ve en la vista general; es la pista visual en pantallas táctiles, donde no existe el hover.</li>
+    <li><b>Clic o toque</b>: en el objeto o en el marcador, llama a <code>goTo(id)</code>.</li>
+  </ul>
+  <p>Las animaciones usan <code>useFrame</code> (se ejecuta en cada fotograma) e interpolación exponencial (<code>lerp</code> con <code>1 - e<sup>-dt·k</sup></code>), que da el mismo resultado a 30 o a 144 FPS.</p>
+
+  <div class="two">
+    <div class="card"><h4>HoverLight.tsx</h4><p>Una sola luz puntual que viaja al objeto señalado y cambia de color. Cuatro luces fijas encarecerían todos los materiales de la escena; una compartida cuesta lo mismo que una.</p></div>
+    <div class="card"><h4>props/Flames.tsx</h4><p>Velas y antorchas. La llama y su luz parpadean con una suma de senos de distintas frecuencias y una semilla aleatoria por vela, para que no titilen sincronizadas.</p></div>
+    <div class="card"><h4>painted/textures.ts</h4><p>Texturas dibujadas con Canvas 2D en tiempo de ejecución: madera, piedra, tejas, adoquines, vidrieras, estandartes y pergaminos. Se guardan en caché porque generarlas es caro.</p></div>
+    <div class="card"><h4>palette.ts</h4><p>Colores base y colores “glow” con valores mayores que 1. Combinados con <code>toneMapped={false}</code>, superan el umbral del bloom y brillan.</p></div>
+  </div>
+
+  <h3>Los cuatro objetos (<code>scene/objects/</code>)</h3>
+  <p>Cada uno carga su modelo de Blender con <code>useBaked('nombre')</code> y añade en código solo lo que brilla o se mueve. Por ejemplo, <code>Grimoire.tsx</code> carga el atril y añade el resplandor de las páginas, un anillo de runas que gira y flota, chispas violetas y dos velas. <code>Raven.tsx</code> anima la cabeza del cuervo y pinta sus ojos ámbar.</p>
+</section>
+
+<!-- ═════════════ 6 ═════════════ -->
+<section class="first" style="margin-top:9mm">
+  <h2><span class="n">6</span>La cámara</h2>
+
+  <h3>CameraRig.tsx: el único dueño de la cámara</h3>
+  <p>GSAP <b>no anima la cámara directamente</b>, sino un objeto virtual, el <i>rig</i>, con cuatro valores: posición, punto al que mira, campo de visión (FOV) e intensidad del parallax. En cada fotograma, <code>useFrame</code> copia el rig a la cámara real y le suma un pequeño desplazamiento según la posición del ratón (parallax).</p>
+<pre><span class="c">// cuando cambia la vista o el tamaño de la ventana</span>
+<span class="k">const</span> shot = resolveShot(view, width, height);
+gsap.timeline({ onComplete: () =&gt; setPhase(view === <span class="s">'overview'</span> ? <span class="s">'idle'</span> : <span class="s">'focused'</span>) })
+  .to(rig.pos,    shot.position)
+  .to(rig.target, shot.target)
+  .to(rig,        { fov: shot.fov, parallax: view === <span class="s">'overview'</span> ? 1 : 0.12 });</pre>
+  <p>Ventajas de este diseño:</p>
+  <ul>
+    <li>Un vuelo se puede interrumpir a la mitad (clic en otra sección) sin saltos: el nuevo vuelo parte de donde esté el rig.</li>
+    <li>El parallax nunca se pelea con GSAP, porque se suma después.</li>
+    <li>Duraciones: intro 2,6 s, cambio de sección 1,5 s y reencuadre tras girar el móvil o redimensionar 0,45 s. Si el sistema pide menos movimiento (<code>prefers-reduced-motion</code>), todo es instantáneo.</li>
+  </ul>
+
+  <h3>shots.ts: encuadres que se adaptan a la pantalla</h3>
+  <p><code>SHOTS</code> guarda un encuadre “de diseño” por vista, pensado para 16:9. <code>resolveShot()</code> lo adapta a la pantalla real en dos pasos:</p>
+  <ol>
+    <li><b>Relación de aspecto.</b> En pantallas estrechas o verticales abre el FOV hasta 14° más y aleja la cámara lo justo para que el objeto no se corte por los lados. En vertical, la vista general se vuelve más cenital.</li>
+    <li><b>Hueco del panel.</b> Con una sección abierta, desplaza cámara y objetivo en paralelo para centrar el objeto en la zona libre: a la izquierda del panel lateral (escritorio) o por encima de la hoja inferior (móvil).</li>
+  </ol>
+  <p>Las medidas del panel (460 px de ancho, 16 px de margen, el 58 % de la altura en móvil, corte en 1024 px) están en <code>PANEL</code> de <code>layout.ts</code>. Las leen tanto la cámara como el CSS del panel, para que coincidan siempre.</p>
+</section>
+
+<!-- ═════════════ 7 ═════════════ -->
+<section>
+  <h2><span class="n">7</span>La interfaz (HUD y paneles)</h2>
+
+  <h3>Hud.tsx</h3>
+  <p>Capa siempre visible después de la carga. Arriba, el nombre y el cargo, el selector de idioma (<code>LanguageToggle</code>) y, con una sección abierta, el botón de volver. Abajo, una barra con las cuatro secciones, imprescindible en móvil y para quien no quiera explorar el 3D. La capa tiene <code>pointer-events: none</code> salvo en los botones, para no bloquear los clics sobre la escena.</p>
+
+  <h3>SectionPanel.tsx</h3>
+  <p>Solo se monta cuando <code>selectPanelOpen</code> es verdadero. Desde 1024 px es un <b>panel lateral</b> a la derecha; por debajo, una <b>hoja inferior</b> (<i>bottom sheet</i>) con asa. Al aparecer, GSAP lo desliza y revela en cascada los elementos marcados con <code>data-reveal</code>. Al abrirse, el foco pasa al botón de cerrar (accesibilidad con teclado). El contenido se elige con un mapa <code>id → componente</code>:</p>
+  <table>
+    <tr><th>Componente</th><th>Qué hace</th></tr>
+    <tr><td><code>AboutTerminal</code></td><td>Simula un terminal (<code>javier@estancia:~$</code>). Las líneas aparecen una a una con GSAP. Muestra historia, formación, experiencia e idiomas desde <code>profile.ts</code>.</td></tr>
+    <tr><td><code>ProjectsBoard</code></td><td>Lista de proyectos (destacados primero, luego por fecha) y ficha de detalle con estado, contexto, resumen, galería, logros, tecnologías y enlaces.</td></tr>
+    <tr><td><code>SkillsScroll</code></td><td>Tecnologías de <code>techs.ts</code> agrupadas por categoría y ordenadas por nivel (3, 2 o 1 punto).</td></tr>
+    <tr><td><code>ContactRaven</code></td><td>Formulario sin servidor: compone un enlace <code>mailto:</code> con asunto y cuerpo y abre el cliente de correo.</td></tr>
+  </table>
+
+  <h3>La galería del Grimorio</h3>
+  <p>Dentro de <code>ProjectsBoard.tsx</code>, el componente <code>Gallery</code> es un carrusel horizontal con <i>scroll-snap</i>:</p>
+  <ul>
+    <li>Flechas a izquierda y derecha que centran la imagen anterior o siguiente con <code>scrollTo</code> suave. Desaparecen en los extremos.</li>
+    <li>Contador <code>n / total</code> y pie de foto de la imagen centrada. El índice se recalcula en cada scroll buscando la imagen más cercana al centro, así que también funciona al arrastrar con el dedo.</li>
+    <li>Navegación con las flechas del teclado. Cada imagen abre su versión completa en otra pestaña.</li>
+  </ul>
+
+  <h3>LoadingScreen.tsx</h3>
+  <p>Visto en el capítulo 3. Muestra una barra de progreso que nunca se queda en 0 aunque el navegador no informe del avance.</p>
+</section>
+
+<!-- ═════════════ 8 ═════════════ -->
+<section>
+  <h2><span class="n">8</span>Contenido, tipos e idiomas</h2>
+
+  <h3>types/content.ts: el contrato</h3>
+  <p>Define los tipos que usa todo el proyecto. El más importante es <code>Localized&lt;T&gt;</code>, un objeto con las claves <code>es</code> y <code>en</code>. Si a un proyecto le falta la versión inglesa de un texto, <b>el proyecto no compila</b>. Otros tipos: <code>View</code>, <code>SectionId</code>, <code>Project</code>, <code>ProjectImage</code>, <code>TimelineEntry</code>, <code>Period</code> (fechas <code>'AAAA-MM'</code>; sin <code>to</code> significa “actualidad”).</p>
+
+  <h3>data/: el contenido</h3>
+  <ul>
+    <li><b>profile.ts</b>: nombre, correo, GitHub, historia (líneas del terminal), formación, experiencia e idiomas.</li>
+    <li><b>projects.ts</b>: un bloque por proyecto. La función <code>gallery(id, alts)</code> genera las rutas <code>/projects/&lt;id&gt;/01.webp</code>, <code>02.webp</code>… a partir de la lista de pies de foto [ES, EN]. <code>sortedProjects</code> ordena destacados primero y después por fecha.</li>
+    <li><b>techs.ts</b>: registro de tecnologías con etiqueta, categoría y nivel. El tipo <code>TechId</code> se <i>deriva</i> de sus claves, así que un proyecto no puede citar una tecnología que no exista.</li>
+  </ul>
+
+  <h3>i18n/: textos de interfaz</h3>
+  <p><code>locales/es.ts</code> es la referencia y <code>locales/en.ts</code> está tipado contra ella: si falta una clave en inglés, TypeScript avisa. <code>i18n/index.ts</code>:</p>
+  <ul>
+    <li>Elige el idioma: primero el guardado en <code>localStorage</code>; si no hay, español cuando el navegador está en español y, si no, inglés.</li>
+    <li>Al cambiar de idioma actualiza <code>&lt;html lang&gt;</code> y lo guarda.</li>
+    <li>Exporta <code>useLang()</code> para leer el contenido <code>Localized</code> (<code>p.title[lang]</code>) y <code>formatPeriod()</code>, que formatea fechas como “mar 2026 — may 2026” según el idioma.</li>
+  </ul>
+  <div class="note"><b>Dos tipos de texto.</b> Los textos fijos de la interfaz (“Galería”, “Volver”…) están en <code>i18n/locales</code> y se usan con <code>t('clave')</code>. El contenido del CV (proyectos, experiencia…) lleva ES y EN junto al dato, en <code>data/</code>.</div>
+</section>
+
+<!-- ═════════════ 9 ═════════════ -->
+<section>
+  <h2><span class="n">9</span>Modelos 3D con Blender</h2>
+  <p>Ningún modelo se ha modelado a mano: los 18 archivos <code>public/models/*.glb</code> salen de scripts de Python que Blender ejecuta sin abrir su interfaz.</p>
+<pre><span class="c"># todos los modelos</span>
+blender -b -P blender/build.py
+<span class="c"># solo algunos</span>
+blender -b -P blender/build.py -- raven desk</pre>
+
+  <h3>Piezas del pipeline</h3>
+  <table>
+    <tr><th>Archivo</th><th>Función</th></tr>
+    <tr><td><code>build.py</code></td><td>Recorre la lista <code>ASSETS</code>. Por cada modelo: limpia la escena, ejecuta su <code>build()</code>, hornea, exporta y genera un render de revisión.</td></tr>
+    <tr><td><code>lib/core.py</code></td><td>Biblioteca común: primitivas (cajas biseladas, cilindros, tornos, tubos, rocas, briznas de hierba…), materiales “pintados” (madera con veta, piedra, pergamino, hierba, hojas) y el horneado.</td></tr>
+    <tr><td><code>assets/&lt;nombre&gt;.py</code></td><td>Un modelo por archivo. <code>build()</code> devuelve la lista de objetos y el tamaño de su textura.</td></tr>
+  </table>
+
+  <h3>Mismo sistema de coordenadas que la web</h3>
+  <p>Blender usa Z hacia arriba y three.js usa Y hacia arriba. Las funciones <code>P()</code>, <code>S()</code> y <code>R()</code> de <code>core.py</code> convierten posiciones, tamaños y rotaciones, así que los assets se escriben directamente en las coordenadas de la escena de React.</p>
+
+  <h3>Horneado de la luz (<code>bake_and_export</code>)</h3>
+  <ol>
+    <li>Genera UVs automáticas: todas las piezas del modelo comparten un único atlas.</li>
+    <li>Con Cycles, hornea el material “pintado” (color, oclusión, brillo en aristas, luz cenital) en una sola imagen.</li>
+    <li>Sustituye todos los materiales por uno solo con esa imagen.</li>
+    <li>Exporta a GLB con texturas WebP y geometría comprimida con Draco. Guarda además la textura y un render en <code>blender/out/</code> (no se suben al repositorio).</li>
+  </ol>
+
+  <h3>Carga en React: useBaked.ts</h3>
+  <ul>
+    <li>Precarga los 18 modelos en paralelo en cuanto se importa el archivo; la pantalla de carga los espera.</li>
+    <li>El decodificador Draco se sirve desde <code>public/draco/</code>, sin depender de un CDN externo.</li>
+    <li>Clona el modelo (para poder ponerlo varias veces, como los barriles) y cambia su material por <code>MeshLambertMaterial</code>: como la luz ya está pintada en la textura, basta el material más barato.</li>
+    <li>Ajustes por modelo: la isla se pinta por ambas caras (hierba), la roca colgante emite un poco de luz para leerse de noche, y el suelo no proyecta sombras.</li>
+  </ul>
+</section>
+
+<!-- ═════════════ 10 ═════════════ -->
+<section>
+  <h2><span class="n">10</span>Rendimiento</h2>
+  <p>Una escena 3D con fuego, sombras y efectos puede ir lenta en un móvil. Estas decisiones la mantienen fluida:</p>
+  <table>
+    <tr><th>Técnica</th><th>Dónde</th><th>Efecto</th></tr>
+    <tr><td>Luz horneada en textura</td><td><code>blender/</code>, <code>useBaked.ts</code></td><td>Aspecto de luz pintada a mano sin calcularla en tiempo real; material Lambert en vez de físico.</td></tr>
+    <tr><td>Presupuesto de luces</td><td><code>Room.tsx</code></td><td>Unas 9 luces puntuales en total. Cada luz encarece todos los materiales.</td></tr>
+    <tr><td>Luz de hover compartida</td><td><code>HoverLight.tsx</code></td><td>1 luz en lugar de 4.</td></tr>
+    <tr><td>Techo de resolución</td><td><code>Experience.tsx</code></td><td>Máximo 1,5× de densidad de píxeles: en pantallas retina, 2-3× costaría de 4 a 9 veces más.</td></tr>
+    <tr><td>Calidad adaptativa</td><td><code>PerformanceMonitor</code></td><td>Si bajan los FPS: resolución 1× y sin postprocesado.</td></tr>
+    <tr><td>Sin MSAA en táctil</td><td><code>EffectComposer</code></td><td>El antialiasing del postprocesado se desactiva en móvil.</td></tr>
+    <tr><td>Compresión</td><td>GLB con Draco + WebP</td><td>Descargas pequeñas. Las capturas de la galería pasan de 17 MB en PNG a 1 MB en WebP.</td></tr>
+    <tr><td>Texturas en caché</td><td><code>painted/textures.ts</code></td><td>Cada textura de canvas se genera una sola vez.</td></tr>
+    <tr><td>Carga diferida</td><td>Galería</td><td>Las imágenes llevan <code>loading="lazy"</code>.</td></tr>
+    <tr><td>Selectores finos</td><td>Zustand</td><td>Cada componente se suscribe solo al campo que usa.</td></tr>
+  </table>
+
+  <h3>Accesibilidad</h3>
+  <ul>
+    <li>Toda la navegación es posible sin tocar el 3D, con la barra inferior, y con teclado (<code>Tab</code>, <code>Esc</code>, flechas en la galería).</li>
+    <li>Se respeta <code>prefers-reduced-motion</code>: sin vuelos de cámara ni animaciones de entrada.</li>
+    <li>El panel es un <code>role="dialog"</code> con título asociado; las imágenes tienen texto alternativo en ambos idiomas; <code>&lt;html lang&gt;</code> sigue al idioma activo.</li>
+  </ul>
+</section>
+
+<!-- ═════════════ 11 ═════════════ -->
+<section>
+  <h2><span class="n">11</span>Compilación y despliegue</h2>
+  <h3>Scripts de npm</h3>
+  <table>
+    <tr><th>Comando</th><th>Qué hace</th></tr>
+    <tr><td><code>npm install</code></td><td>Instala las dependencias.</td></tr>
+    <tr><td><code>npm run dev</code></td><td>Servidor de desarrollo en <code>http://localhost:5173</code> con recarga en caliente. Añade <code>?fx=low</code> a la URL para probar la calidad baja.</td></tr>
+    <tr><td><code>npm run typecheck</code></td><td>Comprueba los tipos sin generar nada.</td></tr>
+    <tr><td><code>npm run build</code></td><td>Comprueba tipos y genera la web optimizada en <code>dist/</code>.</td></tr>
+    <tr><td><code>npm run preview</code></td><td>Sirve <code>dist/</code> en local para probar la versión de producción.</td></tr>
+  </table>
+
+  <h3>Cloudflare Pages</h3>
+  <p>La web está conectada al repositorio de GitHub: <b>cada push a <code>main</code></b> hace que Cloudflare la vuelva a construir y publicar.</p>
+  <ul>
+    <li>Comando de build: <code>npm run build</code></li>
+    <li>Carpeta de salida: <code>dist</code></li>
+    <li>Versión de Node: la fija <code>.node-version</code> (Vite 8 necesita Node 20.19 o superior).</li>
+  </ul>
+  <div class="note"><b>Qué no se sube a GitHub</b> (<code>.gitignore</code>): <code>node_modules</code>, <code>dist</code>, los renders de <code>blender/out/</code> y los PDF en general, para no publicar el CV con datos personales. Esta guía es la excepción: se incluye a propósito en <code>docs/</code>.</div>
+</section>
+
+<!-- ═════════════ 12 ═════════════ -->
+<section>
+  <h2><span class="n">12</span>Recetas de cambios habituales</h2>
+
+  <div class="card"><h4>Añadir un proyecto al Grimorio</h4><p>
+  1. Copia un bloque en <code>src/data/projects.ts</code> y cambia el <code>id</code>.<br/>
+  2. Rellena título, subtítulo, resumen y logros en ES y EN. TypeScript avisa de lo que falte.<br/>
+  3. En <code>stack</code>, usa claves de <code>techs.ts</code>. Si la tecnología no existe, añádela allí primero.<br/>
+  4. Opcional: <code>featured: true</code> para destacarlo y <code>links</code> con repositorio o demo.</p></div>
+
+  <div class="card"><h4>Añadir capturas a un proyecto</h4><p>
+  1. Convierte las imágenes a WebP (unos 1600 px de ancho) y guárdalas como <code>public/projects/&lt;id&gt;/01.webp</code>, <code>02.webp</code>…<br/>
+  2. En el proyecto, escribe <code>gallery: gallery('&lt;id&gt;', [['pie ES', 'pie EN'], …])</code>, con un par de textos por imagen y en el mismo orden.</p></div>
+
+  <div class="card"><h4>Cambiar textos del CV o de la interfaz</h4><p>
+  Historia, formación, experiencia, idiomas y contacto: <code>src/data/profile.ts</code>.<br/>
+  Botones, títulos y mensajes: <code>src/i18n/locales/es.ts</code> y <code>en.ts</code> (la misma clave en los dos).</p></div>
+
+  <div class="card"><h4>Cambiar el nivel de una tecnología</h4><p>
+  En <code>src/data/techs.ts</code> cambia <code>tier</code> a <code>main</code>, <code>solid</code> o <code>familiar</code>. Con <code>showInSkills: false</code> deja de salir en Habilidades, pero sigue disponible como etiqueta de proyecto.</p></div>
+
+  <div class="card"><h4>Mover un objeto interactivo o retocar su plano de cámara</h4><p>
+  Posición del objeto y punto al que mira la cámara: <code>ANCHORS</code> en <code>src/scene/layout.ts</code>.<br/>
+  Desde dónde mira la cámara y con qué apertura: <code>SHOTS</code> en <code>src/scene/camera/shots.ts</code>.</p></div>
+
+  <div class="card"><h4>Añadir un modelo 3D nuevo</h4><p>
+  1. Crea <code>blender/assets/&lt;nombre&gt;.py</code> con una función <code>build()</code>, usando las primitivas de <code>lib/core.py</code>.<br/>
+  2. Añade el nombre a <code>ASSETS</code> en <code>build.py</code> y ejecuta <code>blender -b -P blender/build.py -- &lt;nombre&gt;</code>.<br/>
+  3. Añade el nombre a <code>MODELS</code> en <code>src/scene/models/useBaked.ts</code>.<br/>
+  4. Úsalo en un componente: <code>&lt;primitive object={useBaked('&lt;nombre&gt;')} /&gt;</code>.</p></div>
+
+  <div class="card"><h4>Publicar los cambios</h4><p>
+  <code>npm run build</code> para comprobar que compila, después <code>git commit</code> y <code>git push</code> a <code>main</code>. Cloudflare Pages publica la nueva versión automáticamente en uno o dos minutos.</p></div>
+</section>
+
+</body>
+</html>
