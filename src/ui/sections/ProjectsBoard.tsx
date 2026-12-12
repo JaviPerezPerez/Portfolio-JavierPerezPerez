@@ -110,7 +110,15 @@ function ProjectDetail({ project: p }: { project: Project }) {
           <ul className="thin-scroll -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2">
             {p.gallery.map((img) => (
               <li key={img.src} className="w-[85%] shrink-0 snap-center">
-                <img src={img.src} alt={img.alt[lang]} loading="lazy" className="aspect-video w-full rounded-sm border border-parchment/15 object-cover" />
+                <a href={img.src} target="_blank" rel="noreferrer" className="block focus-visible:outline-2 focus-visible:outline-gold">
+                  <img
+                    src={img.src}
+                    alt={img.alt[lang]}
+                    loading="lazy"
+                    className="h-auto w-full rounded-sm border border-parchment/15 transition hover:border-gold/50"
+                  />
+                </a>
+                <p className="mt-1.5 text-[11px] text-parchment/55">{img.alt[lang]}</p>
               </li>
             ))}
           </ul>
