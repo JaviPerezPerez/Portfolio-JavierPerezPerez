@@ -97,8 +97,28 @@ body {
   animation: rune-spin 6s linear infinite;
 }
 
+@keyframes lightbox-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes lightbox-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+.lightbox-fade {
+  animation: lightbox-fade 0.2s ease-out;
+}
+.lightbox-zoom {
+  animation: lightbox-zoom 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .rune-spin {
+  .rune-spin,
+  .lightbox-fade,
+  .lightbox-zoom {
     animation: none;
   }
 }

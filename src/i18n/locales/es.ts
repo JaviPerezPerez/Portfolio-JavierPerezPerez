@@ -36,6 +36,7 @@ const es = {
     gallery: 'Galería',
     galleryPrev: 'Imagen anterior',
     galleryNext: 'Imagen siguiente',
+    galleryZoom: 'Ampliar imagen',
     galleryEmpty: 'Las ilustraciones de esta misión aún se están pintando.',
     links: 'Enlaces',
     status: {

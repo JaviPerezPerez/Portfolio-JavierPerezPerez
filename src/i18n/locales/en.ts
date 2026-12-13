@@ -33,6 +33,7 @@ const en: Translation = {
     gallery: 'Gallery',
     galleryPrev: 'Previous image',
     galleryNext: 'Next image',
+    galleryZoom: 'Enlarge image',
     galleryEmpty: 'The illustrations for this quest are still being painted.',
     links: 'Links',
     status: {

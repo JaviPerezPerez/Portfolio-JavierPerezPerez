@@ -1,11 +1,12 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { sortedProjects, PROJECTS } from '@/data/projects';
 import { TECHS } from '@/data/techs';
 import { formatPeriod, useLang } from '@/i18n';
 import { useSceneStore } from '@/store/useSceneStore';
 import type { Project, ProjectImage, ProjectStatus } from '@/types/content';
-import { BackIcon, ExternalIcon, NextIcon } from '../icons';
+import { BackIcon, CloseIcon, ExternalIcon, NextIcon } from '../icons';
 
 const STATUS_STYLE: Record<ProjectStatus, string> = {
   completed: 'border-arcane/50 text-arcane',
@@ -83,6 +84,7 @@ function Gallery({ images }: { images: ProjectImage[] }) {
   const lang = useLang();
   const listRef = useRef<HTMLUListElement>(null);
   const [index, setIndex] = useState(0);
+  const [zoomed, setZoomed] = useState<number | null>(null);
 
   const goTo = (i: number) => {
     const list = listRef.current;
@@ -123,16 +125,21 @@ function Gallery({ images }: { images: ProjectImage[] }) {
           <BackIcon />
         </button>
         <ul ref={listRef} onScroll={onScroll} className="thin-scroll -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2">
-          {images.map((img) => (
+          {images.map((img, i) => (
             <li key={img.src} className="w-[85%] shrink-0 snap-center">
-              <a href={img.src} target="_blank" rel="noreferrer" className="block focus-visible:outline-2 focus-visible:outline-gold">
+              <button
+                type="button"
+                aria-label={t('projects.galleryZoom')}
+                onClick={() => setZoomed(i)}
+                className="block w-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-gold"
+              >
                 <img
                   src={img.src}
                   alt={img.alt[lang]}
                   loading="lazy"
                   className="h-auto w-full rounded-sm border border-parchment/15 transition hover:border-gold/50"
                 />
-              </a>
+              </button>
             </li>
           ))}
         </ul>
@@ -154,7 +161,100 @@ function Gallery({ images }: { images: ProjectImage[] }) {
           {index + 1} / {images.length}
         </span>
       </div>
+      {zoomed !== null && (
+        <Lightbox
+          images={images}
+          index={zoomed}
+          onChange={(i) => {
+            setZoomed(i);
+            goTo(i);
+          }}
+          onClose={() => setZoomed(null)}
+        />
+      )}
     </div>
+  );
+}
+
+/** Visor ampliado sobre la escena: flechas, ←/→ para navegar, Esc o clic fuera para cerrar. */
+function Lightbox({
+  images,
+  index,
+  onChange,
+  onClose,
+}: {
+  images: ProjectImage[];
+  index: number;
+  onChange: (i: number) => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const lang = useLang();
+  const closeBtn = useRef<HTMLButtonElement>(null);
+  const img = images[index];
+  const last = images.length - 1;
+
+  useEffect(() => {
+    const prevFocus = document.activeElement as HTMLElement | null;
+    closeBtn.current?.focus({ preventScroll: true });
+    return () => prevFocus?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    // En fase de captura y sin propagar: Esc no debe cerrar también el panel de sección.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      else if (e.key === 'ArrowRight' && index < last) onChange(index + 1);
+      else if (e.key === 'ArrowLeft' && index > 0) onChange(index - 1);
+      else return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [index, last, onChange, onClose]);
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={img.alt[lang]}
+      onClick={onClose}
+      className="lightbox-fade fixed inset-0 z-40 grid place-items-center bg-black/75 p-4 backdrop-blur-sm sm:p-10"
+    >
+      <figure onClick={(e) => e.stopPropagation()} className="lightbox-zoom relative w-full max-w-5xl space-y-2">
+        <div className="relative">
+          <img
+            key={img.src}
+            src={img.src}
+            alt={img.alt[lang]}
+            className="mx-auto max-h-[75vh] w-auto rounded-sm border border-gold/40 shadow-[0_0_40px_rgb(0_0_0/0.7)]"
+          />
+          <button type="button" aria-label={t('projects.galleryPrev')} disabled={index === 0} onClick={() => onChange(index - 1)} className={`${ARROW_BTN} left-2`}>
+            <BackIcon />
+          </button>
+          <button type="button" aria-label={t('projects.galleryNext')} disabled={index === last} onClick={() => onChange(index + 1)} className={`${ARROW_BTN} right-2`}>
+            <NextIcon />
+          </button>
+        </div>
+        <figcaption className="flex items-start justify-between gap-3">
+          <p className="text-xs text-parchment/80">{img.alt[lang]}</p>
+          <span className="shrink-0 font-mono text-xs text-gold/80">
+            {index + 1} / {images.length}
+          </span>
+        </figcaption>
+        <button
+          ref={closeBtn}
+          type="button"
+          aria-label={t('hud.close')}
+          onClick={onClose}
+          className="absolute -top-3 -right-3 grid size-9 place-items-center rounded-full border border-gold/50 bg-black/80 text-gold transition hover:bg-gold/20 focus-visible:outline-2 focus-visible:outline-gold"
+        >
+          <CloseIcon />
+        </button>
+      </figure>
+    </div>,
+    document.body,
   );
 }
 
