@@ -15,6 +15,7 @@ export const TECHS = {
   tailwind: { label: 'Tailwind CSS', category: 'frontend', tier: 'solid', showInSkills: true },
   css: { label: 'CSS3', category: 'frontend', tier: 'solid', showInSkills: true },
   bootstrap: { label: 'Bootstrap', category: 'frontend', tier: 'familiar', showInSkills: true },
+  threejs: { label: 'Three.js', category: 'frontend', tier: 'solid' },
   // Backend
   java: { label: 'Java', category: 'backend', tier: 'main', showInSkills: true },
   spring: { label: 'Spring Boot', category: 'backend', tier: 'solid', showInSkills: true },
@@ -34,6 +35,7 @@ export const TECHS = {
   // DevOps
   docker: { label: 'Docker', category: 'devops', tier: 'solid', showInSkills: true },
   git: { label: 'Git / GitHub', category: 'devops', tier: 'main', showInSkills: true },
+  cloudflare: { label: 'Cloudflare Workers', category: 'devops', tier: 'familiar' },
   // IA
   llm: { label: 'LLMs / RAG', category: 'ai', tier: 'solid', showInSkills: true },
   aitools: { label: 'Claude Code · Gemini', category: 'ai', tier: 'main', showInSkills: true },

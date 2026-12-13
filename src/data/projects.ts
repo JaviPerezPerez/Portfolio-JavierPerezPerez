@@ -16,6 +16,46 @@ function gallery(id: string, alts: [string, string][]): ProjectImage[] {
  */
 export const PROJECTS: Project[] = [
   {
+    id: 'hospital-data',
+    featured: true,
+    status: 'completed',
+    context: 'personal',
+    period: { from: '2026-12', to: '2026-12' },
+    title: { es: 'Hospital-DATA', en: 'Hospital-DATA' },
+    tagline: {
+      es: 'Gemelo digital 3D para la gestión administrativa hospitalaria',
+      en: '3D digital twin for hospital administration',
+    },
+    summary: {
+      es: 'Aplicación web que supervisa la gestión administrativa de las altas hospitalarias: un gemelo digital 3D del campus donde cada edificio es un servicio con su estado, y un panel ejecutivo con KPIs y trazabilidad documental. Funciona con una base de datos SQLite real dentro del navegador.',
+      en: 'Web app that monitors the administrative handling of hospital discharges: a 3D digital twin of the campus where each building is a department showing its status, plus an executive dashboard with KPIs and document traceability. It runs on a real SQLite database inside the browser.',
+    },
+    highlights: {
+      es: [
+        'Maqueta 3D interactiva con React Three Fiber: balizas de estado, flujos entre servicios y cámara que enfoca cada edificio.',
+        'SQLite compilado a WebAssembly (sql.js) con persistencia en IndexedDB; cada acción ejecuta UPDATE/INSERT y recalcula KPIs al instante.',
+        'Índice de Eficiencia Administrativa calculado en SQL a partir de cierres, resoluciones, tiempos e incidencias críticas.',
+        'Panel ejecutivo con sparklines, alertas prioritarias, ranking y centro de trazabilidad con buscador; desplegado en Cloudflare Workers.',
+      ],
+      en: [
+        'Interactive 3D model built with React Three Fiber: status beacons, flows between departments and a camera that focuses each building.',
+        'SQLite compiled to WebAssembly (sql.js) persisted in IndexedDB; every action runs UPDATE/INSERT and recalculates KPIs instantly.',
+        'Administrative Efficiency Index computed in SQL from closures, resolutions, turnaround times and critical incidents.',
+        'Executive dashboard with sparklines, priority alerts, ranking and a searchable traceability centre; deployed on Cloudflare Workers.',
+      ],
+    },
+    stack: ['react', 'typescript', 'threejs', 'tailwind', 'sqlite', 'cloudflare', 'git'],
+    gallery: gallery('hospital-data', [
+      ['Gemelo digital 3D del campus con el estado de cada servicio', '3D digital twin of the campus showing each department’s status'],
+      ['Urgencias seleccionado: desglose e incidencias con resolución rápida', 'Emergency department selected: breakdown and quick-fix incidents'],
+      ['Panel ejecutivo con KPIs, alertas prioritarias y actividad semanal', 'Executive dashboard with KPIs, priority alerts and weekly activity'],
+    ]),
+    links: [
+      { kind: 'demo', url: 'https://hospital-data.javiperezperez265.workers.dev/' },
+      { kind: 'repo', url: 'https://github.com/JaviPerezPerez/Hospital-DATA' },
+    ],
+  },
+  {
     id: 'web-rutas',
     featured: true,
     status: 'completed',
