@@ -4,11 +4,12 @@ import { ANCHORS } from './layout';
 import { Island } from './diorama/Island';
 import { Outdoor } from './diorama/Outdoor';
 import { Building } from './diorama/Building';
-import { Barrel, Bookshelf, PandaKeg, Rug, TableSet, WeaponRack } from './diorama/Tavern';
+import { Barrel, Bookshelf, PandaKeg, Rug, TableSet } from './diorama/Tavern';
 import { Desk } from './objects/Desk';
 import { Grimoire } from './objects/Grimoire';
 import { QuestBoard } from './objects/QuestBoard';
 import { Raven } from './objects/Raven';
+import { Dragon } from './dragon/Dragon';
 
 /**
  * Diorama: isla flotante con una taberna de vigas tudor (vibra Ventormenta/Elwynn),
@@ -33,7 +34,7 @@ export function Room() {
       <Barrel position={[3.38, 0.88, -1.0]} scale={0.8} lying rotation={[0, 0.2, 0]} />
       <PandaKeg position={[-3.25, 0, -3.3]} rotationY={Math.PI / 4} />
       <Bookshelf position={[-3.68, 0, -0.35]} rotationY={Math.PI / 2} />
-      <WeaponRack position={[-3.82, 2.4, 3.2]} rotationY={Math.PI / 2} />
+      {/* el armero de la pared izquierda deja su sitio al emblema de la Horda (Building.tsx) */}
 
       {/* Objetos interactivos */}
       <Interactive id="about" position={ANCHORS.about.position} markerHeight={2.25}>
@@ -53,6 +54,9 @@ export function Room() {
       </Interactive>
 
       <HoverLight />
+
+      {/* Dragón Nimbo Negro: vuela solo en bucle (ajustes en dragon/config.ts) */}
+      <Dragon />
     </group>
   );
 }

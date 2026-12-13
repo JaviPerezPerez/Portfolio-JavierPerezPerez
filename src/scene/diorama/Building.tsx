@@ -6,6 +6,7 @@ import { ROOM } from '../layout';
 import { GLOW, noRaycast } from '../palette';
 import { banner, leadedGlass } from '../painted/textures';
 import { useBaked } from '../models/useBaked';
+import { AllianceCrest, HordeCrest } from '../props/FactionCrest';
 
 const H = ROOM.half;
 
@@ -107,18 +108,18 @@ export function PaperLantern({ position, light = true, color = '#c8321e' }: { po
           <meshStandardMaterial color="#2a1a10" />
         </mesh>
         <mesh scale={[1, 1.15, 1]}>
-          <sphereGeometry args={[0.24, 16, 12]} />
-          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={2.2} roughness={0.8} toneMapped={false} />
+          <sphereGeometry args={[0.24, 8, 6]} />
+          <meshLambertMaterial color={color} emissive={color} emissiveIntensity={2.2} flatShading toneMapped={false} />
         </mesh>
         {[0.27, -0.27].map((y) => (
           <mesh key={y} position={[0, y, 0]}>
-            <cylinderGeometry args={[0.12, 0.12, 0.06, 12]} />
-            <meshStandardMaterial color="#e0b058" metalness={0.8} roughness={0.35} />
+            <cylinderGeometry args={[0.12, 0.12, 0.06, 8]} />
+            <meshPhongMaterial color="#c09040" specular="#ffe0a0" shininess={25} flatShading />
           </mesh>
         ))}
         <mesh position={[0, -0.42, 0]}>
-          <coneGeometry args={[0.04, 0.22, 6]} />
-          <meshStandardMaterial color="#e0b058" />
+          <coneGeometry args={[0.04, 0.22, 5]} />
+          <meshLambertMaterial color="#e0b058" flatShading />
         </mesh>
         {light && <pointLight position={[0, -0.1, 0]} color="#ff7a4a" intensity={3.5} distance={5} decay={1.6} />}
       </group>
@@ -149,9 +150,9 @@ export function Building() {
       </group>
       <MoonGlass position={[-H + 0.21, 2.25, 1.3]} />
 
-      {/* estandartes de las dos "facciones" (separados de las vigas) */}
-      <Banner kind="lion" position={[0.55, 3.55, -H + 0.08]} />
-      <Banner kind="war" position={[-H + 0.08, 3.55, 3.2]} rotationY={Math.PI / 2} />
+      {/* emblemas de facción en relieve: Alianza junto a la chimenea, Horda en el muro izquierdo */}
+      <AllianceCrest position={[0.55, 2.75, -H + 0.2]} />
+      <HordeCrest position={[-H + 0.2, 2.65, 3.2]} rotationY={Math.PI / 2} />
 
       {/* farolillos colgados de los brazos de madera */}
       <PaperLantern position={[3.2, 3.05, -H + 0.68]} />

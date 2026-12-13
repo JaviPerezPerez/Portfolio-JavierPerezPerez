@@ -795,3 +795,82 @@ export function signBoard(text: string, key: string) {
     ctx.fillText(text, w / 2, h / 2 + 4);
   });
 }
+
+/* ───────────── PINO (corteza y agujas) ───────────── */
+
+/** Corteza de conífera: placas verticales con grietas profundas y filo de luz pintado. */
+export function bark({ base = '#5a3a26', seed = 31 }: { base?: string; seed?: number } = {}) {
+  return make(
+    `bark:${base}:${seed}`,
+    [256, 512],
+    (ctx, w, h, rnd) => {
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, w, h);
+      // placas
+      for (let x = 0; x < w; x += 18 + rnd() * 14) {
+        let y = -20;
+        while (y < h) {
+          const ph = 30 + rnd() * 60;
+          const pw = 14 + rnd() * 16;
+          const tint = (rnd() - 0.5) * 0.3;
+          ctx.fillStyle = vGrad(ctx, y, y + ph, shade(base, 0.25 + tint), shade(base, -0.35 + tint));
+          wrapX(w, x, pw, (xx) => ctx.fillRect(xx, y, pw, ph));
+          y += ph + 2;
+        }
+      }
+      // grietas verticales
+      for (let k = 0; k < 22; k++) {
+        let x = rnd() * w;
+        ctx.strokeStyle = shade(base, -0.8, 0.85);
+        ctx.lineWidth = 2 + rnd() * 3;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        for (let y = 0; y <= h; y += 24) {
+          x += (rnd() - 0.5) * 8;
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      // vetas de luz
+      for (let k = 0; k < 60; k++) {
+        ctx.fillStyle = shade(base, 0.55, 0.25);
+        ctx.fillRect(rnd() * w, rnd() * h, 2, 8 + rnd() * 20);
+      }
+    },
+    seed,
+  );
+}
+
+/** Agujas de pino pintadas: degradado oscuro abajo/claro arriba y trazos en abanico hacia las puntas. */
+export function needles({ base = '#2f5e34', seed = 32 }: { base?: string; seed?: number } = {}) {
+  return make(
+    `needles:${base}:${seed}`,
+    [256, 256],
+    (ctx, w, h, rnd) => {
+      ctx.fillStyle = vGrad(ctx, 0, h, shade(base, 0.35), shade(base, -0.55));
+      ctx.fillRect(0, 0, w, h);
+      // ramilletes: trazos diagonales que bajan hacia el borde de la falda
+      for (let i = 0; i < 520; i++) {
+        const x = rnd() * w;
+        const y = rnd() * h;
+        const l = 10 + rnd() * 22;
+        const a = Math.PI / 2 + (rnd() - 0.5) * 0.9;
+        const lightness = 0.5 - y / h; // más luz arriba
+        ctx.strokeStyle = rnd() > 0.35 ? shade(base, lightness * 0.9 + (rnd() - 0.5) * 0.2, 0.55) : shade(base, -0.6, 0.5);
+        ctx.lineWidth = 1.5 + rnd() * 2;
+        wrapX(w, x, l, (xx) => {
+          ctx.beginPath();
+          ctx.moveTo(xx, y);
+          ctx.lineTo(xx + Math.cos(a) * l, y + Math.sin(a) * l);
+          ctx.stroke();
+        });
+      }
+      // toques de luz de luna (azulados) arriba
+      for (let i = 0; i < 40; i++) {
+        ctx.fillStyle = 'rgba(170,210,190,0.25)';
+        ctx.fillRect(rnd() * w, rnd() * h * 0.4, 3, 6);
+      }
+    },
+    seed,
+  );
+}

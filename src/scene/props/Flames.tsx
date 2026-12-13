@@ -35,22 +35,22 @@ export function Candle({ position, height = 0.2, stand = 0, intensity = 1.2, wit
         <>
           <mesh position={[0, 0.02, 0]} castShadow>
             <cylinderGeometry args={[0.14, 0.17, 0.04, 12]} />
-            <meshStandardMaterial color={C.iron} metalness={0.7} roughness={0.45} />
+            <meshPhongMaterial color={C.iron} specular="#6a6470" shininess={20} flatShading />
           </mesh>
           <mesh position={[0, stand / 2, 0]} castShadow>
             <cylinderGeometry args={[0.02, 0.025, stand, 8]} />
-            <meshStandardMaterial color={C.iron} metalness={0.7} roughness={0.45} />
+            <meshPhongMaterial color={C.iron} specular="#6a6470" shininess={20} flatShading />
           </mesh>
           <mesh position={[0, stand, 0]}>
             <cylinderGeometry args={[0.08, 0.05, 0.03, 12]} />
-            <meshStandardMaterial color={C.iron} metalness={0.7} roughness={0.45} />
+            <meshPhongMaterial color={C.iron} specular="#6a6470" shininess={20} flatShading />
           </mesh>
         </>
       )}
       <group position={[0, stand, 0]}>
         <mesh position={[0, height / 2, 0]} castShadow>
           <cylinderGeometry args={[0.04, 0.045, height, 12]} />
-          <meshStandardMaterial color="#e6dac0" roughness={0.6} />
+          <meshLambertMaterial color="#e6dac0" />
         </mesh>
         <mesh ref={flame} position={[0, height + 0.04, 0]}>
           <coneGeometry args={[0.02, 0.08, 8]} />
@@ -77,11 +77,11 @@ export function Torch({ position, rotationY = 0, intensity = 5 }: TorchProps) {
     <group position={position} rotation={[0, rotationY, 0]}>
       <mesh position={[0, 0, 0.04]}>
         <boxGeometry args={[0.12, 0.22, 0.04]} />
-        <meshStandardMaterial color={C.iron} metalness={0.7} roughness={0.5} />
+        <meshPhongMaterial color={C.iron} specular="#6a6470" shininess={20} flatShading />
       </mesh>
       <mesh position={[0, 0.08, 0.16]} rotation={[0.35, 0, 0]} castShadow>
         <cylinderGeometry args={[0.035, 0.025, 0.42, 8]} />
-        <meshStandardMaterial color={C.woodDark} roughness={0.9} />
+        <meshLambertMaterial color={C.woodDark} flatShading />
       </mesh>
       <mesh ref={flame} position={[0, 0.34, 0.24]}>
         <coneGeometry args={[0.06, 0.2, 8]} />

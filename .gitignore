@@ -13,3 +13,6 @@ __pycache__/
 
 # Configuración local del entorno de Claude Code
 .claude/
+
+# Originales de los personajes (copiados a public/models/ con nombre limpio)
+personajes-obj/

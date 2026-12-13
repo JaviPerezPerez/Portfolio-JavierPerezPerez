@@ -8,6 +8,7 @@ import { noRaycast, seeded } from '../palette';
 import { useBaked } from '../models/useBaked';
 import { signBoard, leadedGlass } from '../painted/textures';
 import { ISLAND_TOP } from './Island';
+import { PineTree } from './PineTree';
 
 type V3 = [number, number, number];
 
@@ -23,10 +24,6 @@ function BlossomTree({ position }: { position: V3 }) {
   );
 }
 
-/** Roble del bosque, tipo Elwynn (blender/assets/tree_oak.py). */
-function OakTree({ position }: { position: V3 }) {
-  return <primitive object={useBaked('tree_oak')} position={position} />;
-}
 
 /** Farol de piedra pandaren (blender/assets/stone_lantern.py); aquí los cristales y la luz. */
 function StoneLantern({ position, light = true, rotationY = 0 }: { position: V3; light?: boolean; rotationY?: number }) {
@@ -58,11 +55,11 @@ function GlowShrooms({ position, seed }: { position: V3; seed: number }) {
       {items.map((m, i) => (
         <group key={i} position={[m.x, 0, m.z]} scale={m.s}>
           <mesh position={[0, 0.15, 0]}>
-            <cylinderGeometry args={[0.04, 0.06, 0.3, 6]} />
-            <meshStandardMaterial color="#d8d0c0" roughness={1} />
+            <cylinderGeometry args={[0.04, 0.06, 0.3, 5]} />
+            <meshLambertMaterial color="#d8d0c0" flatShading />
           </mesh>
           <mesh position={[0, 0.3, 0]} scale={[1, 0.55, 1]}>
-            <sphereGeometry args={[0.16, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <sphereGeometry args={[0.16, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2]} />
             <meshBasicMaterial color={[0.5, 1.4, 2.6]} toneMapped={false} />
           </mesh>
         </group>
@@ -132,7 +129,7 @@ function Sign({ id, index }: { id: SectionId; index: number }) {
       {/* punta de flecha */}
       <mesh position={[dir * 1.25, 0, 0.09]} rotation={[0, 0, dir > 0 ? -Math.PI / 2 : Math.PI / 2]}>
         <cylinderGeometry args={[0, 0.16, 0.2, 3]} />
-        <meshStandardMaterial color="#7a4a24" roughness={0.9} />
+        <meshLambertMaterial color="#7a4a24" flatShading />
       </mesh>
     </group>
   );
@@ -157,7 +154,8 @@ export function Outdoor() {
   return (
     <group>
       <BlossomTree position={[-6.0, y, -4.6]} />
-      <OakTree position={[5.9, y, -4.4]} />
+      {/* conífera estilo WoW Classic (sustituye al roble redondeado de Blender) */}
+      <PineTree position={[5.9, y, -4.4]} scale={0.82} />
       <StoneLantern position={[0.0, y, 6.0]} />
       <StoneLantern position={[4.4, y, 7.0]} light={false} rotationY={0.5} />
       <Signpost position={[5.6, y, 2.4]} />
