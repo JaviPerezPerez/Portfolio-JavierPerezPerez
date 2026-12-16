@@ -30,6 +30,7 @@ export const TECHS = {
   mysql: { label: 'MySQL', category: 'database', tier: 'main', showInSkills: true },
   postgresql: { label: 'PostgreSQL', category: 'database', tier: 'solid', showInSkills: true },
   sqlite: { label: 'SQLite', category: 'database', tier: 'solid', showInSkills: true },
+  supabase: { label: 'Supabase', category: 'database', tier: 'familiar' },
   mongodb: { label: 'MongoDB', category: 'database', tier: 'familiar', showInSkills: true },
   oracle: { label: 'Oracle', category: 'database', tier: 'familiar', showInSkills: true },
   redis: { label: 'Redis', category: 'database', tier: 'familiar', showInSkills: true },

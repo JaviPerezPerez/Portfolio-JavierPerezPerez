@@ -279,7 +279,7 @@ function ProjectDetail({ project: p }: { project: Project }) {
           <StatusBadge status={p.status} />
           <span className="font-mono text-[11px] text-parchment/50">
             {t(`projects.context.${p.context}`)}
-            {p.organization && ` · ${p.organization}`} · {formatPeriod(p.period, lang, t('about.present'))}
+            {p.organization && ` · ${p.organization}`} · {formatPeriod(p.period, lang, t('about.present'), p.context === 'personal')}
           </span>
         </div>
         <h3 className="font-display text-2xl font-bold text-parchment">{p.title[lang]}</h3>

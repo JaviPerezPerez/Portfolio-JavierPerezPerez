@@ -48,11 +48,14 @@ export function useLocalized() {
   return <T,>(value: Localized<T>): T => value[lang];
 }
 
-export function formatPeriod(period: Period, lang: Lang, presentLabel: string): string {
-  const fmt = new Intl.DateTimeFormat(lang === 'es' ? 'es-ES' : 'en-GB', { month: 'short', year: 'numeric' });
+/** «mar 2026 — may 2026» o, con `yearOnly`, «2026» (un solo año si empieza y acaba en el mismo). */
+export function formatPeriod(period: Period, lang: Lang, presentLabel: string, yearOnly = false): string {
+  const fmt = new Intl.DateTimeFormat(lang === 'es' ? 'es-ES' : 'en-GB', { month: yearOnly ? undefined : 'short', year: 'numeric' });
   const toDate = (ym: string) => {
     const [y, m] = ym.split('-').map(Number);
     return fmt.format(new Date(y, m - 1, 1));
   };
-  return `${toDate(period.from)} — ${period.to ? toDate(period.to) : presentLabel}`;
+  const from = toDate(period.from);
+  const to = period.to ? toDate(period.to) : presentLabel;
+  return yearOnly && from === to ? from : `${from} — ${to}`;
 }
