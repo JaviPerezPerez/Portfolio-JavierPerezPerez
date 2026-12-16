@@ -58,6 +58,7 @@ export function ContactRaven() {
             <span className="truncate text-sm text-parchment">{profile.email}</span>
           </a>
         </li>
+        {/* LinkedIn muestra el nombre: su URL acaba en un código poco legible. */}
         {(['linkedin', 'github'] as const).map((id) => (
           <li key={id}>
             <a
@@ -69,7 +70,7 @@ export function ContactRaven() {
               <span className="flex items-center gap-1 font-mono text-[11px] tracking-widest text-gold uppercase">
                 {t(`contact.${id}`)} <ExternalIcon />
               </span>
-              <span className="truncate text-sm text-parchment">{profile[id].replace(/^https:\/\/(www\.)?|\/$/g, '')}</span>
+              <span className="truncate text-sm text-parchment">{id === 'linkedin' ? profile.name : profile[id].replace('https://', '')}</span>
             </a>
           </li>
         ))}
