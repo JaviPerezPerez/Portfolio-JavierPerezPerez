@@ -5,7 +5,7 @@ import { sortedProjects, PROJECTS } from '@/data/projects';
 import { TECHS } from '@/data/techs';
 import { formatPeriod, useLang } from '@/i18n';
 import { useSceneStore } from '@/store/useSceneStore';
-import type { Project, ProjectImage, ProjectStatus } from '@/types/content';
+import type { Project, ProjectImage, ProjectLink, ProjectStatus } from '@/types/content';
 import { BackIcon, CloseIcon, ExternalIcon, NextIcon } from '../icons';
 
 const STATUS_STYLE: Record<ProjectStatus, string> = {
@@ -41,6 +41,32 @@ function TechChips({ project }: { project: Project }) {
   );
 }
 
+function LinkButton({ link }: { link: ProjectLink }) {
+  const { t } = useTranslation();
+  return (
+    <a
+      href={link.url}
+      target="_blank"
+      rel="noreferrer"
+      className="flex items-center gap-1.5 rounded-sm border border-gold/50 px-3 py-1.5 text-sm text-gold transition hover:bg-gold/10"
+    >
+      {t(`projects.linkKind.${link.kind}`)} <ExternalIcon />
+    </a>
+  );
+}
+
+function CardCover({ image }: { image: ProjectImage }) {
+  const lang = useLang();
+  return (
+    <img
+      src={image.src}
+      alt={image.alt[lang]}
+      loading="lazy"
+      className="mb-3 aspect-video w-full rounded-sm border border-parchment/15 object-cover object-top"
+    />
+  );
+}
+
 function ProjectList() {
   const { t } = useTranslation();
   const lang = useLang();
@@ -52,25 +78,37 @@ function ProjectList() {
         {t('projects.intro')}
       </p>
       <ul className="space-y-3">
-        {sortedProjects.map((p) => (
-          <li key={p.id} data-reveal>
-            <button
-              type="button"
-              onClick={() => openProject(p.id)}
-              className={`group w-full rounded-sm border p-4 text-left transition hover:-translate-y-0.5 hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-gold ${
-                p.featured ? 'border-gold/50 bg-gold/[0.06] shadow-[0_0_24px_rgb(217_164_65/0.12)]' : 'border-parchment/15'
-              }`}
-            >
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                {p.featured && <span className="font-display text-[11px] tracking-widest text-gold uppercase">★ {t('projects.featured')}</span>}
-                <StatusBadge status={p.status} />
+        {sortedProjects.map((p) => {
+          const repo = p.links.find((l) => l.kind === 'repo');
+          return (
+            <li key={p.id} data-reveal>
+              {/* El botón del título cubre toda la tarjeta; el enlace al código queda por encima */}
+              <div
+                className={`group relative w-full rounded-sm border p-4 text-left transition hover:-translate-y-0.5 hover:bg-white/[0.04] has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-gold ${
+                  p.featured ? 'border-gold/50 bg-gold/[0.06] shadow-[0_0_24px_rgb(217_164_65/0.12)]' : 'border-parchment/15'
+                }`}
+              >
+                {p.gallery.length > 0 && <CardCover image={p.gallery[0]} />}
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  {p.featured && <span className="font-display text-[11px] tracking-widest text-gold uppercase">★ {t('projects.featured')}</span>}
+                  <StatusBadge status={p.status} />
+                </div>
+                <h3 className="font-display text-lg font-bold text-parchment group-hover:text-gold">
+                  <button type="button" onClick={() => openProject(p.id)} className="cursor-pointer text-left outline-none after:absolute after:inset-0">
+                    {p.title[lang]}
+                  </button>
+                </h3>
+                <p className="mb-3 text-sm text-parchment/65">{p.tagline[lang]}</p>
+                <TechChips project={p} />
+                {repo && (
+                  <div className="relative z-10 mt-3 flex w-fit">
+                    <LinkButton link={repo} />
+                  </div>
+                )}
               </div>
-              <h3 className="font-display text-lg font-bold text-parchment group-hover:text-gold">{p.title[lang]}</h3>
-              <p className="mb-3 text-sm text-parchment/65">{p.tagline[lang]}</p>
-              <TechChips project={p} />
-            </button>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -258,14 +296,29 @@ function Lightbox({
   );
 }
 
+function TextSection({ title, text }: { title: string; text: string }) {
+  return (
+    <section>
+      <h4 className="mb-2 font-display text-xs tracking-[0.2em] text-gold uppercase">{title}</h4>
+      <p className="text-sm leading-relaxed text-parchment/80">{text}</p>
+    </section>
+  );
+}
+
 function ProjectDetail({ project: p }: { project: Project }) {
   const { t } = useTranslation();
   const lang = useLang();
   const openProject = useSceneStore((s) => s.openProject);
   const highlights = p.highlights[lang];
+  const root = useRef<HTMLElement>(null);
+
+  // La lista y la ficha comparten el scroll del panel: la ficha empieza siempre arriba
+  useEffect(() => {
+    if (root.current?.parentElement) root.current.parentElement.scrollTop = 0;
+  }, [p.id]);
 
   return (
-    <article className="space-y-5">
+    <article ref={root} className="space-y-5">
       <button
         type="button"
         onClick={() => openProject(null)}
@@ -295,6 +348,23 @@ function ProjectDetail({ project: p }: { project: Project }) {
         </section>
       )}
 
+      {p.problem && <TextSection title={t('projects.problem')} text={p.problem[lang]} />}
+      {p.solution && <TextSection title={t('projects.solution')} text={p.solution[lang]} />}
+
+      {p.decisions && (
+        <section>
+          <h4 className="mb-2 font-display text-xs tracking-[0.2em] text-gold uppercase">{t('projects.decisions')}</h4>
+          <dl className="space-y-3 text-sm">
+            {p.decisions[lang].map((d) => (
+              <div key={d.title} className="border-l border-gold/30 pl-3">
+                <dt className="font-semibold text-parchment">{d.title}</dt>
+                <dd className="mt-0.5 leading-relaxed text-parchment/80">{d.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
       {highlights.length > 0 && (
         <section>
           <h4 className="mb-2 font-display text-xs tracking-[0.2em] text-gold uppercase">{t('projects.highlights')}</h4>
@@ -319,15 +389,7 @@ function ProjectDetail({ project: p }: { project: Project }) {
       {p.links.length > 0 && (
         <section className="flex flex-wrap gap-2">
           {p.links.map((l) => (
-            <a
-              key={l.url}
-              href={l.url}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-1.5 rounded-sm border border-gold/50 px-3 py-1.5 text-sm text-gold transition hover:bg-gold/10"
-            >
-              {t(`projects.linkKind.${l.kind}`)} <ExternalIcon />
-            </a>
+            <LinkButton key={l.url} link={l} />
           ))}
         </section>
       )}

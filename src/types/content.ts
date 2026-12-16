@@ -29,6 +29,12 @@ export interface ProjectLink {
   url: string;
 }
 
+/** Decisión técnica: qué se hizo y por qué */
+export interface ProjectDecision {
+  title: string;
+  text: string;
+}
+
 export interface ProjectImage {
   /** Ruta en /public, p. ej. '/projects/web-rutas/01.webp' */
   src: string;
@@ -41,6 +47,10 @@ export interface Project {
   title: Localized;
   tagline: Localized;
   summary: Localized;
+  /** Caso de estudio (opcional): qué había que resolver, cómo y con qué decisiones */
+  problem?: Localized;
+  solution?: Localized;
+  decisions?: Localized<ProjectDecision[]>;
   highlights: Localized<string[]>;
   stack: TechId[];
   status: ProjectStatus;
@@ -48,6 +58,7 @@ export interface Project {
   organization?: string;
   period: Period;
   featured?: boolean;
+  /** La primera imagen es la portada de la tarjeta */
   gallery: ProjectImage[];
   links: ProjectLink[];
   /** Nota al pie: código privado, créditos… */
