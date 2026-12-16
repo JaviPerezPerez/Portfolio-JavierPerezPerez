@@ -16,6 +16,7 @@ export const TECHS = {
   css: { label: 'CSS3', category: 'frontend', tier: 'solid', showInSkills: true },
   bootstrap: { label: 'Bootstrap', category: 'frontend', tier: 'familiar', showInSkills: true },
   threejs: { label: 'Three.js', category: 'frontend', tier: 'solid' },
+  blender: { label: 'Blender', category: 'frontend', tier: 'familiar' },
   // Backend
   java: { label: 'Java', category: 'backend', tier: 'main', showInSkills: true },
   spring: { label: 'Spring Boot', category: 'backend', tier: 'solid', showInSkills: true },
