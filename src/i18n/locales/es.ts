@@ -79,6 +79,13 @@ const es = {
     error: 'El cuervo no ha podido entregar el mensaje. Tu texto sigue aquí.',
     fallback: 'Enviarlo desde mi correo',
     note: 'Usaré tu correo solo para responderte.',
+    how: 'Este formulario es solo para ponernos en contacto: el mensaje lo envía mi portfolio, no sale de tu cuenta de correo. Te responderé a la dirección que escribas.',
+    previewTitle: 'Así me llegará',
+    previewFrom: 'De',
+    previewAuto: 'envío automático',
+    previewReplyTo: 'Responder a',
+    previewSubject: 'Asunto',
+    previewMessage: 'Tu mensaje aparecerá aquí.',
   },
 };
 

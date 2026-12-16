@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { Fragment, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { profile } from '@/data/profile';
-import { EMPTY_DRAFT, useSceneStore } from '@/store/useSceneStore';
+import { EMPTY_DRAFT, useSceneStore, type ContactDraft } from '@/store/useSceneStore';
 import { ExternalIcon } from '../icons';
 
 /**
@@ -75,6 +75,7 @@ export function ContactRaven() {
 
       <form data-reveal onSubmit={onSubmit} className="space-y-3">
         <h3 className="font-display text-sm tracking-widest text-gold uppercase">{t('contact.formTitle')}</h3>
+        <p className="text-xs leading-relaxed text-parchment/70">{t('contact.how')}</p>
         <label className="block">
           <span className="sr-only">{t('contact.name')}</span>
           <input required maxLength={100} value={name} onChange={(e) => setDraft({ name: e.target.value })} placeholder={t('contact.name')} autoComplete="name" className={field} />
@@ -89,6 +90,7 @@ export function ContactRaven() {
           <span className="sr-only">{t('contact.message')}</span>
           <textarea required rows={4} maxLength={5000} value={message} onChange={(e) => setDraft({ message: e.target.value })} placeholder={t('contact.message')} className={`${field} resize-none`} />
         </label>
+        <MessagePreview name={name} email={email} message={message} />
         <button
           type="submit"
           disabled={status === 'sending'}
@@ -110,5 +112,34 @@ export function ContactRaven() {
         <p className="text-center text-[11px] text-parchment/45">{t('contact.note')}</p>
       </form>
     </div>
+  );
+}
+
+/** Réplica del correo que recibe Javier (mismo formato que functions/api/contact.ts). */
+function MessagePreview({ name, email, message }: ContactDraft) {
+  const { t } = useTranslation();
+  const who = name.trim() || t('contact.name');
+  const address = email.trim() || t('contact.replyTo');
+  const rows = [
+    [t('contact.previewFrom'), `Portfolio (${t('contact.previewAuto')})`],
+    [t('contact.previewReplyTo'), address],
+    [t('contact.previewSubject'), `Portfolio · ${who}`],
+  ];
+  return (
+    <figure className="rounded-sm border border-dashed border-parchment/25 bg-white/[0.03] p-3 text-xs">
+      <figcaption className="mb-2 font-mono text-[11px] tracking-widest text-gold uppercase">{t('contact.previewTitle')}</figcaption>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+        {rows.map(([label, value]) => (
+          <Fragment key={label}>
+            <dt className="text-parchment/55">{label}</dt>
+            <dd className="truncate text-parchment/90">{value}</dd>
+          </Fragment>
+        ))}
+      </dl>
+      <p className="thin-scroll mt-2 max-h-28 overflow-y-auto border-t border-parchment/15 pt-2 break-words whitespace-pre-wrap text-parchment/90">
+        {message.trim() || t('contact.previewMessage')}
+        {`\n\n— ${who} <${address}>`}
+      </p>
+    </figure>
   );
 }

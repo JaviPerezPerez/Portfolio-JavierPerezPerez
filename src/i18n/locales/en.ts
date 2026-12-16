@@ -76,6 +76,13 @@ const en: Translation = {
     error: 'The raven could not deliver the message. Your text is still here.',
     fallback: 'Send it from my email app',
     note: 'I will only use your email to reply to you.',
+    how: 'This form is just a way to get in touch: my portfolio sends the message, it does not come from your email account. I will reply to the address you enter.',
+    previewTitle: 'How I will receive it',
+    previewFrom: 'From',
+    previewAuto: 'sent automatically',
+    previewReplyTo: 'Reply to',
+    previewSubject: 'Subject',
+    previewMessage: 'Your message will appear here.',
   },
 };
 
