@@ -4,7 +4,9 @@ export const profile = {
   name: 'Javier Pérez Pérez',
   email: 'javiperezperez265@gmail.com',
   github: 'https://github.com/JaviPerezPerez',
+  linkedin: 'https://www.linkedin.com/in/javi-pérez-pérez-8b6a4b292/',
   location: 'Güímar, Tenerife',
+  availability: { es: 'Disponible · Tenerife / remoto', en: 'Available · Tenerife / remote' } satisfies Localized,
 
   /** Historia que se "teclea" en el terminal del escritorio. */
   story: {

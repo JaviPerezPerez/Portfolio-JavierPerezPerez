@@ -37,7 +37,6 @@ const es = {
     galleryPrev: 'Imagen anterior',
     galleryNext: 'Imagen siguiente',
     galleryZoom: 'Ampliar imagen',
-    galleryEmpty: 'Las ilustraciones de esta misión aún se están pintando.',
     links: 'Enlaces',
     status: {
       completed: 'Completada',
@@ -69,6 +68,7 @@ const es = {
     intro: '¿Tienes una misión para mí? Envía un mensaje y el cuervo lo llevará.',
     email: 'Correo',
     github: 'GitHub',
+    linkedin: 'LinkedIn',
     formTitle: 'Escribir un mensaje',
     name: 'Tu nombre',
     message: 'Mensaje',

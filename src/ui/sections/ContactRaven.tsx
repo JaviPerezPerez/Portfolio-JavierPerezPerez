@@ -58,19 +58,21 @@ export function ContactRaven() {
             <span className="truncate text-sm text-parchment">{profile.email}</span>
           </a>
         </li>
-        <li>
-          <a
-            href={profile.github}
-            target="_blank"
-            rel="noreferrer"
-            className="flex flex-col rounded-sm border border-gold/30 bg-gold/[0.05] p-3 transition hover:border-gold hover:bg-gold/10"
-          >
-            <span className="flex items-center gap-1 font-mono text-[11px] tracking-widest text-gold uppercase">
-              {t('contact.github')} <ExternalIcon />
-            </span>
-            <span className="truncate text-sm text-parchment">{profile.github.replace('https://', '')}</span>
-          </a>
-        </li>
+        {(['linkedin', 'github'] as const).map((id) => (
+          <li key={id}>
+            <a
+              href={profile[id]}
+              target="_blank"
+              rel="noreferrer"
+              className="flex flex-col rounded-sm border border-gold/30 bg-gold/[0.05] p-3 transition hover:border-gold hover:bg-gold/10"
+            >
+              <span className="flex items-center gap-1 font-mono text-[11px] tracking-widest text-gold uppercase">
+                {t(`contact.${id}`)} <ExternalIcon />
+              </span>
+              <span className="truncate text-sm text-parchment">{profile[id].replace(/^https:\/\/(www\.)?|\/$/g, '')}</span>
+            </a>
+          </li>
+        ))}
       </ul>
 
       <form data-reveal onSubmit={onSubmit} className="space-y-3">

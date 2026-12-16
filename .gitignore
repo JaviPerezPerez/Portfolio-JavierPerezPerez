@@ -16,3 +16,6 @@ __pycache__/
 
 # Originales de los personajes (copiados a public/models/ con nombre limpio)
 personajes-obj/
+
+# Lista de tareas personal
+TODO.md

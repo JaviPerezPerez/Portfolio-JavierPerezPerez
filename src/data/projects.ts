@@ -101,6 +101,7 @@ export const PROJECTS: Project[] = [
       ['Ranking de sitios según la nota de los viajeros', 'Places ranked by traveller score'],
     ]),
     links: [],
+    codeNote: { es: 'Código privado: no se puede publicar.', en: 'Private code: it cannot be published.' },
   },
   {
     id: 'chatbot-guimar',
@@ -132,43 +133,45 @@ export const PROJECTS: Project[] = [
     stack: ['python', 'telegram', 'mysql'],
     gallery: [],
     links: [],
+    codeNote: { es: 'Código no disponible públicamente.', en: 'Code not publicly available.' },
   },
   {
     id: 'atlantis-rag',
-    status: 'coming-soon',
+    status: 'completed',
     context: 'professional',
     organization: 'Atlantis Technology',
     period: { from: '2026-03', to: '2026-05' },
     title: { es: 'Soluciones RAG / IA', en: 'RAG / AI solutions' },
     tagline: {
-      es: 'Asistentes con recuperación de contexto',
-      en: 'Retrieval-augmented assistants',
+      es: 'Chatbot con información web actualizada a diario',
+      en: 'Chatbot with web information refreshed daily',
     },
-    // TODO(Javier): describe el caso de uso real.
     summary: {
-      es: 'Servicios en Python que combinan modelos de lenguaje con recuperación de documentos internos. Caso de estudio en preparación.',
-      en: 'Python services combining language models with retrieval over internal documents. Case study in progress.',
+      es: 'Sistema RAG que alimenta a un chatbot con el contenido de una web. Cada día comprueba si la web tiene actualizaciones y, si las hay, le pasa la información nueva.',
+      en: 'RAG system that feeds a chatbot with the content of a website. Every day it checks the site for updates and, if there are any, passes the new information on.',
     },
-    highlights: { es: [], en: [] },
+    highlights: {
+      es: ['Búsqueda de información en una web para dar contexto al chatbot.', 'Comprobación diaria de cambios para mantener las respuestas al día.'],
+      en: ['Searches a website for information to give the chatbot context.', 'Daily change checks to keep its answers up to date.'],
+    },
     stack: ['python', 'fastapi', 'llm', 'docker'],
     gallery: [],
     links: [],
   },
   {
     id: 'data-automation',
-    status: 'coming-soon',
+    status: 'completed',
     context: 'professional',
     organization: 'Atlantis Technology',
     period: { from: '2026-03', to: '2026-05' },
     title: { es: 'Automatización de datos', en: 'Data automation' },
     tagline: {
-      es: 'Pipelines y herramientas internas',
-      en: 'Pipelines and internal tooling',
+      es: 'Automatización de Excel y traspaso de datos',
+      en: 'Excel automation and data transfer',
     },
-    // TODO(Javier): describe el caso de uso real.
     summary: {
-      es: 'Automatización de procesos y análisis de datos con Python y SQL para equipos internos. Caso de estudio en preparación.',
-      en: 'Process automation and data analysis with Python and SQL for internal teams. Case study in progress.',
+      es: 'Sistema que automatiza el trabajo con un Excel y el traspaso de sus datos.',
+      en: 'System that automates work on an Excel spreadsheet and the transfer of its data.',
     },
     highlights: { es: [], en: [] },
     stack: ['python', 'mysql', 'rest'],
@@ -177,7 +180,10 @@ export const PROJECTS: Project[] = [
   },
 ];
 
-/** Destacados primero, luego por fecha de inicio descendente. */
+/** Destacados primero, «Próximamente» al final y, dentro de cada grupo, por fecha de inicio descendente. */
 export const sortedProjects = [...PROJECTS].sort(
-  (a, b) => Number(!!b.featured) - Number(!!a.featured) || b.period.from.localeCompare(a.period.from),
+  (a, b) =>
+    Number(!!b.featured) - Number(!!a.featured) ||
+    Number(a.status === 'coming-soon') - Number(b.status === 'coming-soon') ||
+    b.period.from.localeCompare(a.period.from),
 );

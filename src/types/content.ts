@@ -50,6 +50,8 @@ export interface Project {
   featured?: boolean;
   gallery: ProjectImage[];
   links: ProjectLink[];
+  /** Aviso cuando el código no se puede enseñar */
+  codeNote?: Localized;
 }
 
 /* ───────────── CV ───────────── */

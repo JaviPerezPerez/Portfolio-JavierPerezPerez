@@ -288,19 +288,12 @@ function ProjectDetail({ project: p }: { project: Project }) {
 
       <p className="text-sm leading-relaxed text-parchment/80">{p.summary[lang]}</p>
 
-      <section>
-        <h4 className="mb-2 font-display text-xs tracking-[0.2em] text-gold uppercase">{t('projects.gallery')}</h4>
-        {p.gallery.length > 0 ? (
+      {p.gallery.length > 0 && (
+        <section>
+          <h4 className="mb-2 font-display text-xs tracking-[0.2em] text-gold uppercase">{t('projects.gallery')}</h4>
           <Gallery key={p.id} images={p.gallery} />
-        ) : (
-          <div className="grid aspect-video place-items-center rounded-sm border border-dashed border-rune/30 bg-[radial-gradient(circle_at_50%_40%,rgb(166_139_255/0.15),transparent_70%)] p-6 text-center text-xs text-parchment/50">
-            <div>
-              <div className="rune-spin mx-auto mb-3 size-10 rounded-full border border-rune/50 border-t-transparent" aria-hidden />
-              {t('projects.galleryEmpty')}
-            </div>
-          </div>
-        )}
-      </section>
+        </section>
+      )}
 
       {highlights.length > 0 && (
         <section>
@@ -338,6 +331,8 @@ function ProjectDetail({ project: p }: { project: Project }) {
           ))}
         </section>
       )}
+
+      {p.codeNote && <p className="text-xs text-parchment/60">{p.codeNote[lang]}</p>}
     </article>
   );
 }

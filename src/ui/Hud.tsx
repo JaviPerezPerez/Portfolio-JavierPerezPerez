@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { selectPanelOpen, useSceneStore } from '@/store/useSceneStore';
 import { SECTIONS } from '@/types/content';
 import { profile } from '@/data/profile';
+import { useLang } from '@/i18n';
 import { BackIcon, SectionIcon } from './icons';
 import { LanguageToggle } from './LanguageToggle';
 
@@ -12,6 +13,7 @@ import { LanguageToggle } from './LanguageToggle';
  */
 export function Hud() {
   const { t } = useTranslation();
+  const lang = useLang();
   const view = useSceneStore((s) => s.view);
   const phase = useSceneStore((s) => s.phase);
   const panelOpen = useSceneStore(selectPanelOpen);
@@ -40,9 +42,14 @@ export function Hud() {
               <BackIcon />
             </button>
           )}
-          <div>
+          {/* Con foco hay objetos claros detrás (la ventana): fondo oscuro para que se lea */}
+          <div className={`rounded-md transition-colors duration-500 ${focused ? 'bg-night/75 px-3 py-2' : ''}`}>
             <h1 className="font-display text-base font-bold tracking-wider text-parchment drop-shadow sm:text-xl">{profile.name}</h1>
             <p className="font-mono text-[10px] whitespace-nowrap uppercase tracking-[0.15em] text-gold/80 sm:text-xs sm:tracking-[0.2em]">{t('hud.role')}</p>
+            <p className="mt-1 flex items-center gap-1.5 text-[11px] text-parchment drop-shadow sm:text-xs">
+              <span className="size-1.5 rounded-full bg-arcane" aria-hidden />
+              {profile.availability[lang]}
+            </p>
           </div>
         </div>
         <div className="pointer-events-auto">
@@ -52,7 +59,7 @@ export function Hud() {
 
       {/* Pista en la vista general */}
       <p
-        className={`absolute inset-x-0 top-24 text-center font-display text-xs tracking-widest text-parchment/60 transition-opacity duration-500 sm:top-auto sm:bottom-28 ${
+        className={`absolute inset-x-0 top-24 mx-auto w-fit max-w-[90%] rounded-full bg-night/60 px-4 py-1.5 text-center font-display text-xs tracking-widest text-parchment/90 transition-opacity duration-500 sm:top-auto sm:bottom-28 ${
           view === 'overview' && phase === 'idle' && !hovered ? 'opacity-100' : 'opacity-0'
         }`}
       >

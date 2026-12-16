@@ -49,6 +49,7 @@ export function AboutTerminal() {
         <p className="term-line text-parchment">
           {profile.name} — <span className="text-gold">{t('hud.role')}</span>
         </p>
+        <p className="term-line text-arcane">{profile.availability[lang]}</p>
 
         <Cmd>cat historia.txt</Cmd>
         {profile.story[lang].map((p, i) => (

@@ -34,7 +34,6 @@ const en: Translation = {
     galleryPrev: 'Previous image',
     galleryNext: 'Next image',
     galleryZoom: 'Enlarge image',
-    galleryEmpty: 'The illustrations for this quest are still being painted.',
     links: 'Links',
     status: {
       completed: 'Completed',
@@ -66,6 +65,7 @@ const en: Translation = {
     intro: 'Got a quest for me? Send a message and the raven will carry it.',
     email: 'Email',
     github: 'GitHub',
+    linkedin: 'LinkedIn',
     formTitle: 'Write a message',
     name: 'Your name',
     message: 'Message',
