@@ -7,6 +7,7 @@ import type { SectionId, View } from '@/types/content';
  *   loading ──(assets listos + fade)──▶ intro ──tween──▶ idle(overview)
  *   idle ──goTo(section)──▶ moving ──tween completo──▶ focused  (panel visible)
  *   focused ──goTo(otra)──▶ moving ──▶ focused
+ *   loading/intro ──goTo(section)──▶ el intro vuela directo a la sección ──▶ focused
  *   focused ──goTo('overview') / Esc / clic en vacío──▶ moving ──▶ idle
  *
  * La cámara (CameraRig) solo LEE `view` y escribe `phase` al terminar el tween.
@@ -14,6 +15,14 @@ import type { SectionId, View } from '@/types/content';
  */
 export type CameraPhase = 'loading' | 'intro' | 'moving' | 'idle' | 'focused';
 export type Quality = 'high' | 'low';
+
+export interface ContactDraft {
+  name: string;
+  email: string;
+  message: string;
+}
+
+export const EMPTY_DRAFT: ContactDraft = { name: '', email: '', message: '' };
 
 interface SceneState {
   view: View;
@@ -24,7 +33,11 @@ interface SceneState {
   quality: Quality;
   /** Proyecto abierto dentro del Grimorio (null = listado) */
   activeProjectId: string | null;
+  /** Borrador del formulario: sobrevive al cierre del panel */
+  contactDraft: ContactDraft;
 
+  /** Cambio de vista y proyecto a la vez (lo usa la sincronización con la URL) */
+  navigate: (view: View, projectId: string | null) => void;
   goTo: (view: View) => void;
   setPhase: (phase: CameraPhase) => void;
   setHovered: (id: SectionId | null) => void;
@@ -32,6 +45,7 @@ interface SceneState {
   startIntro: () => void;
   setQuality: (q: Quality) => void;
   openProject: (id: string | null) => void;
+  setContactDraft: (patch: Partial<ContactDraft>) => void;
 }
 
 export const useSceneStore = create<SceneState>((set, get) => ({
@@ -42,24 +56,34 @@ export const useSceneStore = create<SceneState>((set, get) => ({
   // ?fx=low fuerza calidad baja (útil para depurar o equipos muy modestos)
   quality: typeof location !== 'undefined' && new URLSearchParams(location.search).get('fx') === 'low' ? 'low' : 'high',
   activeProjectId: null,
+  contactDraft: EMPTY_DRAFT,
 
-  goTo: (view) => {
-    const { phase, view: current } = get();
-    if (phase === 'loading' || phase === 'intro') return;
-    if (view === current) return;
+  navigate: (view, projectId) => {
+    const { phase, view: current, activeProjectId } = get();
+    if (view === current) {
+      if (projectId !== activeProjectId) set({ activeProjectId: projectId });
+      return;
+    }
     set({
       view,
-      phase: 'moving',
+      // Cargando: se guarda el destino y el intro irá directo a él.
+      phase: phase === 'loading' ? 'loading' : 'moving',
       hovered: null,
-      activeProjectId: view === 'projects' ? get().activeProjectId : null,
+      activeProjectId: projectId,
     });
+  },
+  goTo: (view) => {
+    if (view !== get().view) get().navigate(view, null);
   },
   setPhase: (phase) => set({ phase }),
   setHovered: (hovered) => set({ hovered }),
   setSceneReady: () => set({ sceneReady: true }),
-  startIntro: () => set({ phase: 'intro' }),
+  startIntro: () => {
+    if (get().phase === 'loading') set({ phase: 'intro' });
+  },
   setQuality: (quality) => set({ quality }),
   openProject: (activeProjectId) => set({ activeProjectId }),
+  setContactDraft: (patch) => set({ contactDraft: { ...get().contactDraft, ...patch } }),
 }));
 
 /** El panel de sección solo aparece cuando la cámara ya ha llegado. */

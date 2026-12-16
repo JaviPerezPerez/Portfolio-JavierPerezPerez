@@ -42,10 +42,14 @@ src/
 loading ─(Suspense listo + fade)→ intro ─tween→ idle
 idle ─goTo(sección)→ moving ─tween→ focused (panel visible)
 focused ─goTo(otra)→ moving → focused
+loading/intro ─goTo(sección)→ el intro vuela directo a la sección → focused
 focused ─Esc / clic en vacío / volver→ moving → idle
 ```
 
 Los objetos 3D y el HUD solo llaman a `goTo()`. Solo `CameraRig` mueve la cámara.
+
+`src/store/urlSync.ts` refleja ese estado en la URL (`#/contact`, `#/projects/hospital-data`): cada sección y
+proyecto tiene enlace propio, y Atrás/Adelante funcionan.
 
 ## Añadir un proyecto
 Copia un bloque en `src/data/projects.ts`. Imágenes en `public/projects/<id>/`.
@@ -83,3 +87,15 @@ cada push a `main` la vuelve a construir y publicar.
 - Build command: `npm run build`
 - Build output directory: `dist`
 - Versión de Node: la fija `.node-version` (22; Vite 8 necesita ≥ 20.19)
+
+### Formulario de contacto
+
+`functions/api/contact.ts` es una Pages Function que envía el mensaje por correo con [Resend](https://resend.com).
+Variables en Cloudflare Pages → Settings → Variables and Secrets (Production); después hay que volver a desplegar:
+
+- `RESEND_API_KEY` (secreto): clave de API de Resend.
+- `CONTACT_TO`: correo que recibe los mensajes. Sin dominio verificado, tiene que ser el de la cuenta de Resend.
+- `CONTACT_FROM` (opcional): remitente de un dominio verificado en Resend.
+
+Si no está configurado o falla, la web conserva el texto y ofrece enviarlo desde el cliente de correo.
+`npm run dev` no ejecuta la función, así que en local siempre se ve esa alternativa.

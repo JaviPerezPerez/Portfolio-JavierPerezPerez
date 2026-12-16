@@ -41,7 +41,7 @@ export function LoadingScreen() {
   if (gone) return null;
 
   return (
-    <div ref={root} className="fixed inset-0 z-50 grid place-items-center bg-night" role="status" aria-live="polite">
+    <div ref={root} className={`fixed inset-0 z-50 grid place-items-center bg-night ${done ? 'pointer-events-none' : ''}`} role="status" aria-live="polite">
       <div className="flex flex-col items-center gap-6 px-6 text-center">
         <svg viewBox="0 0 100 100" className="rune-spin size-24 text-gold" aria-hidden>
           <circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.5" />

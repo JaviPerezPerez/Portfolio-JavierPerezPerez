@@ -70,7 +70,12 @@ const en: Translation = {
     name: 'Your name',
     message: 'Message',
     send: 'Send with the raven',
-    note: 'Your email client will open with the message ready.',
+    replyTo: 'Your email',
+    sending: 'Sending…',
+    sent: 'The raven has delivered your message. Thank you!',
+    error: 'The raven could not deliver the message. Your text is still here.',
+    fallback: 'Send it from my email app',
+    note: 'I will only use your email to reply to you.',
   },
 };
 

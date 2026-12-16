@@ -73,7 +73,12 @@ const es = {
     name: 'Tu nombre',
     message: 'Mensaje',
     send: 'Enviar con el cuervo',
-    note: 'Se abrirá tu cliente de correo con el mensaje preparado.',
+    replyTo: 'Tu correo',
+    sending: 'Enviando…',
+    sent: 'El cuervo ha entregado tu mensaje. ¡Gracias!',
+    error: 'El cuervo no ha podido entregar el mensaje. Tu texto sigue aquí.',
+    fallback: 'Enviarlo desde mi correo',
+    note: 'Usaré tu correo solo para responderte.',
   },
 };
 

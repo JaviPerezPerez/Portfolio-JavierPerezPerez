@@ -36,7 +36,7 @@ export interface ProjectImage {
 }
 
 export interface Project {
-  /** slug estable, se usa en URL/hash en el futuro */
+  /** slug estable, se usa en la URL (#/projects/<id>) */
   id: string;
   title: Localized;
   tagline: Localized;

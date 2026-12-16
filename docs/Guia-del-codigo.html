@@ -130,7 +130,7 @@
     <tr><td>Escritorio con monitor</td><td><code>about</code> · Sobre mí</td><td>Terminal donde se “teclea” la historia, formación, experiencia e idiomas.</td></tr>
     <tr><td>Atril con el grimorio</td><td><code>projects</code> · El Grimorio</td><td>Lista de proyectos y ficha de cada uno con galería de capturas.</td></tr>
     <tr><td>Tablón de misiones</td><td><code>skills</code> · Habilidades</td><td>Tecnologías agrupadas por categoría y nivel.</td></tr>
-    <tr><td>Cuervo mensajero</td><td><code>contact</code> · Contacto</td><td>Formulario que abre el cliente de correo y enlaces.</td></tr>
+    <tr><td>Cuervo mensajero</td><td><code>contact</code> · Contacto</td><td>Formulario que envía el mensaje por correo y enlaces.</td></tr>
   </table>
   <p>Al hacer clic en un objeto (o en la barra inferior), la cámara vuela hasta él y, al llegar, aparece un panel con el contenido. Con <code>Esc</code>, el botón de volver o un clic en el vacío, la cámara regresa a la vista general.</p>
 
@@ -251,7 +251,7 @@ focused ──goTo('overview') · Esc · clic en el vacío──▶ moving ─�
 
   <h3>Quién puede cambiar qué</h3>
   <ul>
-    <li><b>Objetos 3D, HUD y teclado</b> solo llaman a <code>goTo(view)</code>. Esta función ignora la petición durante la carga o el intro, y si ya estás en esa vista. Si no, pone <code>phase = 'moving'</code>.</li>
+    <li><b>Objetos 3D, HUD y teclado</b> solo llaman a <code>goTo(view)</code>. Si ya estás en esa vista no hace nada; durante la carga guarda el destino para que el intro vaya directo a él. Si no, pone <code>phase = 'moving'</code>. <code>urlSync.ts</code> refleja la vista en la URL (<code>#/projects/hospital-data</code>).</li>
     <li><b>CameraRig</b> es el único que escribe <code>phase</code> al terminar un vuelo (<code>idle</code> o <code>focused</code>).</li>
     <li><b>El panel</b> usa el selector <code>selectPanelOpen</code>: está abierto solo si <code>view ≠ 'overview'</code> y <code>phase = 'focused'</code>. Así nunca aparece a mitad de un vuelo.</li>
   </ul>
@@ -338,7 +338,7 @@ gsap.timeline({ onComplete: () =&gt; setPhase(view === <span class="s">'overview
     <tr><td><code>AboutTerminal</code></td><td>Simula un terminal (<code>javier@estancia:~$</code>). Las líneas aparecen una a una con GSAP. Muestra historia, formación, experiencia e idiomas desde <code>profile.ts</code>.</td></tr>
     <tr><td><code>ProjectsBoard</code></td><td>Lista de proyectos (destacados primero, luego por fecha) y ficha de detalle con estado, contexto, resumen, galería, logros, tecnologías y enlaces.</td></tr>
     <tr><td><code>SkillsScroll</code></td><td>Tecnologías de <code>techs.ts</code> agrupadas por categoría y ordenadas por nivel (3, 2 o 1 punto).</td></tr>
-    <tr><td><code>ContactRaven</code></td><td>Formulario sin servidor: compone un enlace <code>mailto:</code> con asunto y cuerpo y abre el cliente de correo.</td></tr>
+    <tr><td><code>ContactRaven</code></td><td>Formulario que envía a <code>/api/contact</code> (Cloudflare Pages Function + Resend). Si falla, ofrece un <code>mailto:</code> ya relleno.</td></tr>
   </table>
 
   <h3>La galería del Grimorio</h3>

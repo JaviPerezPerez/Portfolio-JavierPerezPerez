@@ -8,10 +8,13 @@ import { LoadingScreen } from '@/ui/LoadingScreen';
 export default function App() {
   const goTo = useSceneStore((s) => s.goTo);
 
-  // Esc → volver a la vista general
+  // Esc → volver a la vista general (si se está escribiendo, solo suelta el campo)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') goTo('overview');
+      if (e.key !== 'Escape') return;
+      const el = document.activeElement;
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) el.blur();
+      else goTo('overview');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
