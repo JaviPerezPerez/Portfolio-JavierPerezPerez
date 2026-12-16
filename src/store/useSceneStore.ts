@@ -30,6 +30,10 @@ interface SceneState {
   hovered: SectionId | null;
   /** Suspense resuelto: geometrías/GLB/texturas listos */
   sceneReady: boolean;
+  /** Descargas de la escena (lo escribe scene/LoadProgress) */
+  download: { progress: number; active: boolean };
+  /** El 3D no ha podido cargar: los paneles se abren sin esperar a la cámara */
+  sceneFailed: boolean;
   quality: Quality;
   /** Proyecto abierto dentro del Grimorio (null = listado) */
   activeProjectId: string | null;
@@ -42,24 +46,31 @@ interface SceneState {
   setPhase: (phase: CameraPhase) => void;
   setHovered: (id: SectionId | null) => void;
   setSceneReady: () => void;
+  setDownload: (download: SceneState['download']) => void;
+  failScene: () => void;
   startIntro: () => void;
   setQuality: (q: Quality) => void;
   openProject: (id: string | null) => void;
   setContactDraft: (patch: Partial<ContactDraft>) => void;
 }
 
+/** Fase en la que queda una vista cuando la cámara ya ha llegado. */
+const arrived = (view: View): CameraPhase => (view === 'overview' ? 'idle' : 'focused');
+
 export const useSceneStore = create<SceneState>((set, get) => ({
   view: 'overview',
   phase: 'loading',
   hovered: null,
   sceneReady: false,
+  download: { progress: 0, active: false },
+  sceneFailed: false,
   // ?fx=low fuerza calidad baja (útil para depurar o equipos muy modestos)
   quality: typeof location !== 'undefined' && new URLSearchParams(location.search).get('fx') === 'low' ? 'low' : 'high',
   activeProjectId: null,
   contactDraft: EMPTY_DRAFT,
 
   navigate: (view, projectId) => {
-    const { phase, view: current, activeProjectId } = get();
+    const { phase, view: current, activeProjectId, sceneFailed } = get();
     if (view === current) {
       if (projectId !== activeProjectId) set({ activeProjectId: projectId });
       return;
@@ -67,7 +78,7 @@ export const useSceneStore = create<SceneState>((set, get) => ({
     set({
       view,
       // Cargando: se guarda el destino y el intro irá directo a él.
-      phase: phase === 'loading' ? 'loading' : 'moving',
+      phase: sceneFailed ? arrived(view) : phase === 'loading' ? 'loading' : 'moving',
       hovered: null,
       activeProjectId: projectId,
     });
@@ -78,6 +89,8 @@ export const useSceneStore = create<SceneState>((set, get) => ({
   setPhase: (phase) => set({ phase }),
   setHovered: (hovered) => set({ hovered }),
   setSceneReady: () => set({ sceneReady: true }),
+  setDownload: (download) => set({ download }),
+  failScene: () => set({ sceneFailed: true, hovered: null, phase: arrived(get().view) }),
   startIntro: () => {
     if (get().phase === 'loading') set({ phase: 'intro' });
   },

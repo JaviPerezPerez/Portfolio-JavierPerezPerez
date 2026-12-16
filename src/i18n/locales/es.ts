@@ -8,6 +8,11 @@ const es = {
     title: 'Encendiendo las velas…',
     tip: 'Consejo: haz clic en los objetos que brillan.',
   },
+  sceneError: {
+    title: 'La estancia no ha podido abrirse',
+    text: 'La escena 3D no ha cargado, pero puedes ver todo el contenido desde el menú de abajo.',
+    retry: 'Intentarlo de nuevo',
+  },
   hud: {
     role: 'Desarrollador Full Stack',
     back: 'Volver a la estancia',

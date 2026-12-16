@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useProgress } from '@react-three/drei';
 import { useTranslation } from 'react-i18next';
 import gsap from 'gsap';
 import { useSceneStore } from '@/store/useSceneStore';
@@ -7,13 +6,15 @@ import { useSceneStore } from '@/store/useSceneStore';
 const MIN_VISIBLE_MS = 1200;
 
 /**
- * Pantalla de carga temática.
- * Espera a: Suspense resuelto (sceneReady) + sin descargas activas (useProgress)
+ * Pantalla de carga temática. Va por debajo del HUD: el nombre y el menú ya se pueden usar
+ * (la sección elegida se abre en cuanto carga la escena).
+ * Espera a: Suspense resuelto (sceneReady) + sin descargas activas (store.download)
  * + un mínimo de tiempo para que no "parpadee". Después: fade y arranca el intro de cámara.
  */
 export function LoadingScreen() {
   const { t } = useTranslation();
-  const { progress, active } = useProgress();
+  const { progress, active } = useSceneStore((s) => s.download);
+  const sceneFailed = useSceneStore((s) => s.sceneFailed);
   const sceneReady = useSceneStore((s) => s.sceneReady);
   const startIntro = useSceneStore((s) => s.startIntro);
   const [minElapsed, setMinElapsed] = useState(false);
@@ -38,10 +39,10 @@ export function LoadingScreen() {
     };
   }, [done, startIntro]);
 
-  if (gone) return null;
+  if (gone || sceneFailed) return null;
 
   return (
-    <div ref={root} className={`fixed inset-0 z-50 grid place-items-center bg-night ${done ? 'pointer-events-none' : ''}`} role="status" aria-live="polite">
+    <div ref={root} className={`fixed inset-0 z-10 grid place-items-center bg-night ${done ? 'pointer-events-none' : ''}`} role="status" aria-live="polite">
       <div className="flex flex-col items-center gap-6 px-6 text-center">
         <svg viewBox="0 0 100 100" className="rune-spin size-24 text-gold" aria-hidden>
           <circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.5" />

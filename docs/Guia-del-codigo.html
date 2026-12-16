@@ -216,15 +216,19 @@
   <h3>Las cuatro capas de App.tsx</h3>
   <p><code>App</code> no contiene lógica propia: pone una encima de otra cuatro capas a pantalla completa y añade un atajo de teclado (<code>Esc</code> → volver a la vista general). Si se está escribiendo en un campo, <code>Esc</code> solo sale del campo, para no cerrar el panel por accidente.</p>
   <div class="layers">
-    <div class="layer"><span class="z">z-50</span><span class="t">LoadingScreen</span><span class="d">Pantalla de carga con runa girando. Desaparece cuando todo está listo.</span></div>
     <div class="layer"><span class="z">z-30</span><span class="t">SectionPanel</span><span class="d">Panel con el contenido de la sección. Solo existe cuando la cámara ha llegado.</span></div>
     <div class="layer"><span class="z">z-20</span><span class="t">Hud</span><span class="d">Nombre, selector de idioma, botón volver y barra inferior de secciones.</span></div>
+    <div class="layer"><span class="z">z-10</span><span class="t">LoadingScreen</span><span class="d">Pantalla de carga. Queda bajo el HUD: el nombre y el menú ya se ven y funcionan.</span></div>
     <div class="layer"><span class="z">fondo</span><span class="t">Experience</span><span class="d">El <code>&lt;Canvas&gt;</code> de Three.js con toda la escena 3D.</span></div>
   </div>
 
+  <h3>La escena se carga aparte</h3>
+  <p>Three.js y todo lo 3D van en un archivo separado, que <code>App.tsx</code> pide con <code>import()</code> y monta con <code>React.lazy</code>. El archivo inicial se queda en unos 130 kB comprimidos, en lugar de 450, y la interfaz aparece sin esperar a la escena. Si el visitante elige una sección mientras carga, la cámara irá directa a ella.</p>
+  <p>Si el 3D falla (no hay WebGL, o no llega un archivo), <code>SceneBoundary.tsx</code> captura el error y avisa al store. A partir de ahí los paneles se abren sin esperar a la cámara, así que todo el contenido sigue disponible.</p>
+
   <h3>Cómo se sabe que la escena ya cargó</h3>
   <p>Los modelos se cargan con <code>useGLTF</code>, que “suspende” el componente hasta que el archivo llega. En <code>Experience.tsx</code> la escena está dentro de <code>&lt;Suspense&gt;</code> junto a un componente vacío, <code>SceneReady</code>, que solo se monta cuando todo lo de dentro ha terminado. En ese momento llama a <code>setSceneReady()</code> en el store.</p>
-  <p><code>LoadingScreen</code> espera tres condiciones a la vez: <code>sceneReady</code>, que <code>useProgress</code> no tenga descargas activas y que hayan pasado al menos 1,2 s (para que la pantalla no parpadee en conexiones rápidas). Entonces llama a <code>startIntro()</code>, hace un fundido con GSAP y se desmonta.</p>
+  <p><code>LoadingScreen</code> espera tres condiciones a la vez: <code>sceneReady</code>, que no haya descargas activas (<code>LoadProgress.tsx</code> lo apunta en el store) y que hayan pasado al menos 1,2 s (para que la pantalla no parpadee en conexiones rápidas). Entonces llama a <code>startIntro()</code>, hace un fundido con GSAP y se desmonta.</p>
 </section>
 
 <!-- ═════════════ 4 ═════════════ -->
@@ -253,6 +257,8 @@ focused ──goTo('overview') · Esc · clic en el vacío──▶ moving ─�
     <tr><td><code>phase</code></td><td>Momento del movimiento de cámara (tabla de arriba).</td></tr>
     <tr><td><code>hovered</code></td><td>Objeto bajo el ratón, para resaltarlo y mostrar su etiqueta.</td></tr>
     <tr><td><code>sceneReady</code></td><td>La escena 3D terminó de cargar.</td></tr>
+    <tr><td><code>download</code></td><td>Avance de las descargas, para la barra de carga.</td></tr>
+    <tr><td><code>sceneFailed</code></td><td>El 3D no ha podido cargar.</td></tr>
     <tr><td><code>quality</code></td><td><code>'high'</code> o <code>'low'</code>. Con <code>?fx=low</code> en la URL se fuerza la baja.</td></tr>
     <tr><td><code>activeProjectId</code></td><td>Proyecto abierto dentro del Grimorio (<code>null</code> = listado).</td></tr>
     <tr><td><code>contactDraft</code></td><td>Borrador del formulario. Vive aquí para no perderse al cerrar el panel.</td></tr>
@@ -356,7 +362,7 @@ gsap.timeline({ onComplete: () =&gt; setPhase(view === <span class="s">'overview
   <h2><span class="n">7</span>La interfaz (HUD y paneles)</h2>
 
   <h3>Hud.tsx</h3>
-  <p>Capa siempre visible después de la carga. Arriba, el nombre, el cargo y la disponibilidad, el selector de idioma (<code>LanguageToggle</code>) y, con una sección abierta, el botón de volver. Abajo, una barra con las cuatro secciones, imprescindible en móvil y para quien no quiera explorar el 3D. La capa tiene <code>pointer-events: none</code> salvo en los botones, para no bloquear los clics sobre la escena.</p>
+  <p>Capa siempre visible, también durante la carga. Arriba, el nombre, el cargo y la disponibilidad, el selector de idioma (<code>LanguageToggle</code>) y, con una sección abierta, el botón de volver. Abajo, una barra con las cuatro secciones, imprescindible en móvil y para quien no quiera explorar el 3D. La capa tiene <code>pointer-events: none</code> salvo en los botones, para no bloquear los clics sobre la escena.</p>
 
   <h3>SectionPanel.tsx</h3>
   <p>Solo se monta cuando <code>selectPanelOpen</code> es verdadero. Desde 1024 px es un <b>panel lateral</b> a la derecha; por debajo, una <b>hoja inferior</b> (<i>bottom sheet</i>) con asa. Al aparecer, GSAP lo desliza y revela en cascada los elementos marcados con <code>data-reveal</code>. Al abrirse, el foco pasa al botón de cerrar (accesibilidad con teclado). El contenido se elige con un mapa <code>id → componente</code>:</p>
@@ -407,7 +413,7 @@ gsap.timeline({ onComplete: () =&gt; setPhase(view === <span class="s">'overview
   <h3>data/: el contenido</h3>
   <ul>
     <li><b>profile.ts</b>: nombre, correo, GitHub, LinkedIn, disponibilidad, historia (líneas del terminal), formación, experiencia e idiomas.</li>
-    <li><b>projects.ts</b>: un bloque por proyecto. La función <code>gallery(id, alts)</code> genera las rutas <code>/projects/&lt;id&gt;/01.webp</code>, <code>02.webp</code>… a partir de la lista de pies de foto [ES, EN]. <code>sortedProjects</code> decide el orden y <code>codeNote</code> avisa cuando el código no se puede enseñar.</li>
+    <li><b>projects.ts</b>: un bloque por proyecto. La función <code>gallery(id, alts)</code> genera las rutas <code>/projects/&lt;id&gt;/01.webp</code>, <code>02.webp</code>… a partir de la lista de pies de foto [ES, EN]. <code>sortedProjects</code> decide el orden y <code>note</code> añade un aviso al pie, como “código privado” o los créditos.</li>
     <li><b>techs.ts</b>: registro de tecnologías con etiqueta, categoría y nivel. El tipo <code>TechId</code> se <i>deriva</i> de sus claves, así que un proyecto no puede citar una tecnología que no exista.</li>
   </ul>
 
@@ -422,9 +428,9 @@ gsap.timeline({ onComplete: () =&gt; setPhase(view === <span class="s">'overview
 </section>
 
 <!-- ═════════════ 9 ═════════════ -->
-<section>
+<section class="first" style="margin-top:9mm">
   <h2><span class="n">9</span>Modelos 3D con Blender</h2>
-  <p>18 modelos salen de scripts de Python que Blender ejecuta sin abrir su interfaz. La web usa 17: el roble (<code>tree_oak</code>) se genera, pero no se carga. Quedan fuera de este proceso <code>nube.glb</code> (las nubes del dragón), y el dragón y el pino, que se construyen por código en la propia web.</p>
+  <p>18 modelos salen de scripts de Python que Blender ejecuta sin abrir su interfaz. La web usa 16: el roble (<code>tree_oak</code>) y el armero (<code>weapon_rack</code>) se generan, pero no se cargan. Quedan fuera de este proceso la nube del dragón (<code>nube.glb</code>, del modelo «CLOUD» de asimchitrakar, con licencia CC BY 4.0), y el dragón y el pino, que se construyen por código en la propia web.</p>
 <pre><span class="c"># todos los modelos</span>
 blender -b -P blender/build.py
 <span class="c"># solo algunos</span>
@@ -452,7 +458,7 @@ blender -b -P blender/build.py -- raven desk</pre>
 
   <h3>Carga en React: useBaked.ts</h3>
   <ul>
-    <li>Precarga los 17 modelos en paralelo en cuanto se importa el archivo; la pantalla de carga los espera.</li>
+    <li>Precarga los 16 modelos en paralelo en cuanto se importa el archivo; la pantalla de carga los espera.</li>
     <li>El decodificador Draco se sirve desde <code>public/draco/</code>, sin depender de un CDN externo.</li>
     <li>Clona el modelo (para poder ponerlo varias veces, como los barriles) y cambia su material por <code>MeshLambertMaterial</code>: como la luz ya está pintada en la textura, basta el material más barato.</li>
     <li>Ajustes por modelo: la isla se pinta por ambas caras (hierba), la roca colgante emite un poco de luz para leerse de noche, y el suelo no proyecta sombras.</li>
@@ -471,6 +477,7 @@ blender -b -P blender/build.py -- raven desk</pre>
     <tr><td>Techo de resolución</td><td><code>Experience.tsx</code></td><td>Máximo 1,5× de densidad de píxeles: en pantallas retina, 2-3× costaría de 4 a 9 veces más.</td></tr>
     <tr><td>Calidad adaptativa</td><td><code>PerformanceMonitor</code></td><td>Si bajan los FPS: resolución 1×, sin postprocesado y sombras de menor resolución.</td></tr>
     <tr><td>Sin MSAA en táctil</td><td><code>EffectComposer</code></td><td>El antialiasing del postprocesado se desactiva en móvil.</td></tr>
+    <tr><td>Código dividido</td><td><code>App.tsx</code></td><td>El 3D se descarga aparte: el nombre y el menú no lo esperan.</td></tr>
     <tr><td>Compresión</td><td>GLB con Draco + WebP</td><td>Descargas pequeñas. Las capturas de la galería pasan de 17 MB en PNG a 1 MB en WebP.</td></tr>
     <tr><td>Texturas en caché</td><td><code>painted/textures.ts</code></td><td>Cada textura de canvas se genera una sola vez.</td></tr>
     <tr><td>Carga diferida</td><td>Galería</td><td>Las imágenes llevan <code>loading="lazy"</code>.</td></tr>
@@ -478,7 +485,7 @@ blender -b -P blender/build.py -- raven desk</pre>
     <tr><td>Selectores finos</td><td>Zustand</td><td>Cada componente se suscribe solo al campo que usa.</td></tr>
   </table>
 
-  <div class="note"><b>Margen de mejora.</b> El código va en un solo archivo de unos 450 kB comprimidos, y no hay una versión sin 3D para equipos sin WebGL. Separar la carga de la escena y ofrecer una vista clásica son los siguientes pasos lógicos.</div>
+  <div class="note"><b>Margen de mejora.</b> Si el 3D falla, el contenido sigue accesible desde el menú, pero nadie puede elegir verlo sin la escena. Ofrecer una vista clásica es el siguiente paso lógico.</div>
 
   <h3>Accesibilidad</h3>
   <ul>

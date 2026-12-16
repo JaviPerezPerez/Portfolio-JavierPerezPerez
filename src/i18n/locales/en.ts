@@ -5,6 +5,11 @@ const en: Translation = {
     title: 'Lighting the candles…',
     tip: 'Tip: click the glowing objects.',
   },
+  sceneError: {
+    title: 'The room could not be opened',
+    text: 'The 3D scene did not load, but you can see all the content from the menu below.',
+    retry: 'Try again',
+  },
   hud: {
     role: 'Full Stack Developer',
     back: 'Back to the room',

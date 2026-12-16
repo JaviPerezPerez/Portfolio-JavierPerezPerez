@@ -1,9 +1,16 @@
-import { useEffect } from 'react';
-import { Experience } from '@/scene/Experience';
+import { lazy, Suspense, useEffect } from 'react';
 import { useSceneStore } from '@/store/useSceneStore';
 import { Hud } from '@/ui/Hud';
 import { SectionPanel } from '@/ui/SectionPanel';
 import { LoadingScreen } from '@/ui/LoadingScreen';
+import { SceneBoundary } from '@/ui/SceneBoundary';
+
+/**
+ * La escena (three, drei, postprocesado) va en un archivo aparte: el nombre y el menú
+ * salen sin esperarla. Se pide ya, no al renderizar, para no perder tiempo.
+ */
+const scene = import('@/scene/Experience');
+const Experience = lazy(() => scene.then((m) => ({ default: m.Experience })));
 
 export default function App() {
   const goTo = useSceneStore((s) => s.goTo);
@@ -23,7 +30,11 @@ export default function App() {
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-night">
       <div className="fixed inset-0">
-        <Experience />
+        <SceneBoundary>
+          <Suspense fallback={null}>
+            <Experience />
+          </Suspense>
+        </SceneBoundary>
       </div>
       <Hud />
       <SectionPanel />

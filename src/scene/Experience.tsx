@@ -4,6 +4,7 @@ import { PerformanceMonitor, Preload } from '@react-three/drei';
 import { EffectComposer, Bloom, HueSaturation, Vignette } from '@react-three/postprocessing';
 import { useSceneStore } from '@/store/useSceneStore';
 import { CameraRig } from './camera/CameraRig';
+import { LoadProgress } from './LoadProgress';
 import { Lights } from './Lights';
 import { Room } from './Room';
 
@@ -50,6 +51,7 @@ export function Experience() {
         onIncline={() => setDpr(MAX_DPR)}
       />
 
+      <LoadProgress />
       <CameraRig />
       <Lights />
 

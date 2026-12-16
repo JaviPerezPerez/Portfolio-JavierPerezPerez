@@ -20,12 +20,12 @@ export function Hud() {
   const goTo = useSceneStore((s) => s.goTo);
   const hovered = useSceneStore((s) => s.hovered);
 
-  const visible = phase !== 'loading';
+  const sceneFailed = useSceneStore((s) => s.sceneFailed);
   const focused = view !== 'overview';
 
   return (
     <div
-      className={`pointer-events-none fixed inset-0 z-20 transition-opacity duration-700 ${visible ? 'opacity-100' : 'opacity-0'}`}
+      className="pointer-events-none fixed inset-0 z-20"
       style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       {/* Barra superior */}
@@ -60,7 +60,7 @@ export function Hud() {
       {/* Pista en la vista general */}
       <p
         className={`absolute inset-x-0 top-24 mx-auto w-fit max-w-[90%] rounded-full bg-night/60 px-4 py-1.5 text-center font-display text-xs tracking-widest text-parchment/90 transition-opacity duration-500 sm:top-auto sm:bottom-28 ${
-          view === 'overview' && phase === 'idle' && !hovered ? 'opacity-100' : 'opacity-0'
+          view === 'overview' && phase === 'idle' && !hovered && !sceneFailed ? 'opacity-100' : 'opacity-0'
         }`}
       >
         {t('hud.hint')}

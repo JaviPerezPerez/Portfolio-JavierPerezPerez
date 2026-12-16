@@ -43,11 +43,6 @@ export function Rug({ position, radius = 1.9 }: { position: V3; radius?: number 
   );
 }
 
-/** Panoplia: escudo con hacha y espada cruzadas (blender/assets/weapon_rack.py). */
-export function WeaponRack({ position, rotationY = 0 }: { position: V3; rotationY?: number }) {
-  return <primitive object={useBaked('weapon_rack')} position={position} rotation={[0, rotationY, 0]} />;
-}
-
 /** Estantería con libros y calavera-vela (blender/assets/bookshelf.py). */
 export function Bookshelf({ position, rotationY = 0 }: { position: V3; rotationY?: number }) {
   return (

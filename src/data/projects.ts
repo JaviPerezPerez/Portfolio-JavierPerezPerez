@@ -94,6 +94,10 @@ export const PROJECTS: Project[] = [
       ['Algunos de los modelos generados con Python en Blender', 'Some of the models generated with Python in Blender'],
     ]),
     links: [{ kind: 'repo', url: 'https://github.com/JaviPerezPerez/Portfolio-JavierPerezPerez' }],
+    note: {
+      es: 'Nube del dragón: «CLOUD», de asimchitrakar (Sketchfab), con licencia CC BY 4.0. Comprimida y con otro material.',
+      en: 'Dragon cloud: “CLOUD” by asimchitrakar (Sketchfab), licensed under CC BY 4.0. Compressed and given a new material.',
+    },
   },
   {
     id: 'web-rutas',
@@ -141,7 +145,7 @@ export const PROJECTS: Project[] = [
       ['Ranking de sitios según la nota de los viajeros', 'Places ranked by traveller score'],
     ]),
     links: [],
-    codeNote: { es: 'Código privado: no se puede publicar.', en: 'Private code: it cannot be published.' },
+    note: { es: 'Código privado: no se puede publicar.', en: 'Private code: it cannot be published.' },
   },
   {
     id: 'chatbot-guimar',
@@ -173,7 +177,7 @@ export const PROJECTS: Project[] = [
     stack: ['python', 'telegram', 'mysql'],
     gallery: [],
     links: [],
-    codeNote: { es: 'Código no disponible públicamente.', en: 'Code not publicly available.' },
+    note: { es: 'Código no disponible públicamente.', en: 'Code not publicly available.' },
   },
   {
     id: 'atlantis-rag',

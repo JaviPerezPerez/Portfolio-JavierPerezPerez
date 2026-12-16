@@ -332,7 +332,7 @@ function ProjectDetail({ project: p }: { project: Project }) {
         </section>
       )}
 
-      {p.codeNote && <p className="text-xs text-parchment/60">{p.codeNote[lang]}</p>}
+      {p.note && <p className="text-xs text-parchment/60">{p.note[lang]}</p>}
     </article>
   );
 }

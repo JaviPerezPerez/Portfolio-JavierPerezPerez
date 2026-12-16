@@ -11,7 +11,7 @@ import { DoubleSide, FrontSide, Mesh, MeshLambertMaterial, type MeshStandardMate
  * de three). Como la luz ya va pintada en la textura, basta un MeshLambertMaterial:
  * mismo aspecto mate y mucho menos cálculo por píxel con varias luces.
  */
-export const MODELS = ['island_top', 'island_cliff', 'table_set', 'bookshelf', 'weapon_rack', 'panda_keg', 'tree_blossom', 'stone_lantern', 'signpost', 'tavern_floor', 'tavern_walls', 'tavern_trim', 'barrel', 'raven', 'desk', 'lectern', 'questboard'] as const;
+export const MODELS = ['island_top', 'island_cliff', 'table_set', 'bookshelf', 'panda_keg', 'tree_blossom', 'stone_lantern', 'signpost', 'tavern_floor', 'tavern_walls', 'tavern_trim', 'barrel', 'raven', 'desk', 'lectern', 'questboard'] as const;
 export type ModelName = (typeof MODELS)[number];
 
 /** Modelos con superficies abiertas (briznas de hierba): se pintan por las dos caras. */

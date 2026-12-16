@@ -99,3 +99,9 @@ Variables en Cloudflare Pages → Settings → Variables and Secrets (Production
 
 Si no está configurado o falla, la web conserva el texto y ofrece enviarlo desde el cliente de correo.
 `npm run dev` no ejecuta la función, así que en local siempre se ve esa alternativa.
+
+## Créditos
+
+- `public/models/nube.glb`: [«CLOUD»](https://sketchfab.com/3d-models/cloud-5237b676f309443c95157c5d9ab516d8), de
+  [asimchitrakar](https://sketchfab.com/asimchitrakar), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Cambios: geometría comprimida con Draco y material propio.
