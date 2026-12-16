@@ -71,8 +71,8 @@ export const profile = {
       place: 'Ayuntamiento de Güímar',
       period: { from: '2025-02', to: '2025-05' },
       description: {
-        es: 'Chatbot de atención ciudadana en Python + Telegram con base de conocimiento MySQL.',
-        en: 'Citizen support chatbot in Python + Telegram with a MySQL knowledge base.',
+        es: 'Chatbot de atención ciudadana en Python + Telegram con base de conocimiento en JSON.',
+        en: 'Citizen support chatbot in Python + Telegram with a JSON knowledge base.',
       },
     },
   ] satisfies TimelineEntry[],

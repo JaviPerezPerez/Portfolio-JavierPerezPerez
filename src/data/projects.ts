@@ -386,8 +386,8 @@ export const PROJECTS: Project[] = [
       en: 'Telegram bot for the Town Hall Q&A',
     },
     summary: {
-      es: 'Chatbot automatizado en Python que responde dudas frecuentes de la ciudadanía a través de Telegram, apoyado en una base de conocimiento en MySQL.',
-      en: 'Automated Python chatbot that answers common citizen questions via Telegram, backed by a MySQL knowledge base.',
+      es: 'Chatbot automatizado en Python que responde dudas frecuentes de la ciudadanía a través de Telegram, con toda la información guardada en archivos JSON.',
+      en: 'Automated Python chatbot that answers common citizen questions via Telegram, with all the information stored in JSON files.',
     },
     problem: {
       es: 'Muchas consultas al Ayuntamiento son preguntas sencillas que se repiten, y responderlas una a una lleva tiempo.',
@@ -401,27 +401,27 @@ export const PROJECTS: Project[] = [
       es: [
         { title: 'Telegram como canal', text: 'La ciudadanía pregunta desde una aplicación de mensajería, sin una web ni una app propias que instalar.' },
         { title: 'Menús con botones', text: 'Las opciones se eligen pulsando, así que no hay que adivinar qué escribir ni interpretar texto libre.' },
-        { title: 'Respuestas en una base de datos', text: 'El contenido vive en MySQL, separado de la lógica del bot.' },
+        { title: 'La información, en archivos JSON', text: 'El contenido está separado de la lógica del bot y no hace falta mantener una base de datos.' },
       ],
       en: [
         { title: 'Telegram as the channel', text: 'Citizens ask from a messaging app, with no dedicated website or app to install.' },
         { title: 'Button-based menus', text: 'Options are chosen by tapping, so there is no need to guess what to type or to interpret free text.' },
-        { title: 'Answers in a database', text: 'The content lives in MySQL, separate from the bot’s logic.' },
+        { title: 'Information in JSON files', text: 'The content is separate from the bot’s logic, and there is no database to maintain.' },
       ],
     },
     highlights: {
       es: [
         'Diseño y construcción completos del bot en Python.',
         'Integración con la Telegram Bot API.',
-        'Base de conocimiento en MySQL para resolver consultas sencillas.',
+        'Base de conocimiento en JSON para resolver consultas sencillas.',
       ],
       en: [
         'End-to-end design and build of the bot in Python.',
         'Telegram Bot API integration.',
-        'MySQL knowledge base to resolve simple enquiries.',
+        'JSON knowledge base to resolve simple enquiries.',
       ],
     },
-    stack: ['python', 'telegram', 'mysql'],
+    stack: ['python', 'telegram'],
     gallery: [],
     links: [],
     note: { es: 'Código no disponible públicamente.', en: 'Code not publicly available.' },
