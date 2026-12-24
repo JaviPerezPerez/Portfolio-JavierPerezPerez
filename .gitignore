@@ -1,24 +1,33 @@
-node_modules
-dist
-*.local
-.DS_Store
-# El CV con datos personales (teléfono, dirección) no se publica en el repo
-*.pdf
-# …salvo la documentación técnica
-!docs/*.pdf
-
-# Renders de revisión del pipeline de Blender
-blender/out/
+# Dependencias y compilación
+node_modules/
+dist/
 __pycache__/
+blender/out/
 
-# Configuración local del entorno de Claude Code
-.claude/
+# Secretos y credenciales
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.local
+.wrangler/
 
-# Originales de los personajes (copiados a public/models/ con nombre limpio)
+# Documentos y material de trabajo: solo en local
+*.pdf
+docs/
+Imagenes/
 personajes-obj/
-
-# Lista de tareas personal
 TODO.md
 
-# Originales de las capturas (las optimizadas están en public/projects/)
-Imagenes/
+# Herramientas y sistema
+.claude/
+.playwright-mcp/
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db
