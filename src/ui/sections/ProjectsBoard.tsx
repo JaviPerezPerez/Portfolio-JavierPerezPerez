@@ -114,8 +114,11 @@ function ProjectList() {
   );
 }
 
-const ARROW_BTN =
-  'absolute top-1/2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-gold/50 bg-black/70 text-gold shadow-[0_0_12px_rgb(0_0_0/0.6)] backdrop-blur-sm transition hover:bg-gold/20 focus-visible:outline-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-0';
+const ROUND_BTN =
+  'absolute z-10 grid size-9 place-items-center rounded-full border border-gold/50 bg-black/70 text-gold shadow-[0_0_12px_rgb(0_0_0/0.6)] backdrop-blur-sm transition hover:bg-gold/20 focus-visible:outline-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-0';
+const ARROW_BTN = `${ROUND_BTN} top-1/2 -translate-y-1/2`;
+/** Flechas del visor: a los lados de la imagen o, en el móvil, debajo de ella (el ajuste descuenta el pie de foto). */
+const ZOOM_ARROW_BTN = `${ROUND_BTN} top-full mt-3 sm:top-[calc(50%-0.75rem)] sm:mt-0 sm:-translate-y-1/2`;
 
 function Gallery({ images }: { images: ProjectImage[] }) {
   const { t } = useTranslation();
@@ -252,30 +255,33 @@ function Lightbox({
     return () => window.removeEventListener('keydown', onKey, true);
   }, [index, last, onChange, onClose]);
 
+  // Las vecinas se cargan antes: el visor se ciñe a la imagen y sin ella los botones saltarían.
+  useEffect(() => {
+    for (const next of [images[index - 1], images[index + 1]]) if (next) new Image().src = next.src;
+  }, [images, index]);
+
   return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={img.alt[lang]}
       onClick={onClose}
-      className="lightbox-fade fixed inset-0 z-40 grid place-items-center bg-black/75 p-4 backdrop-blur-sm sm:p-10"
+      className="lightbox-fade fixed inset-0 z-40 grid place-items-center bg-black/75 px-4 py-16 backdrop-blur-sm sm:px-20"
     >
-      <figure onClick={(e) => e.stopPropagation()} className="lightbox-zoom relative w-full max-w-5xl space-y-2">
-        <div className="relative">
-          <img
-            key={img.src}
-            src={img.src}
-            alt={img.alt[lang]}
-            className="mx-auto max-h-[75vh] w-auto rounded-sm border border-gold/40 shadow-[0_0_40px_rgb(0_0_0/0.7)]"
-          />
-          <button type="button" aria-label={t('projects.galleryPrev')} disabled={index === 0} onClick={() => onChange(index - 1)} className={`${ARROW_BTN} left-2`}>
-            <BackIcon />
-          </button>
-          <button type="button" aria-label={t('projects.galleryNext')} disabled={index === last} onClick={() => onChange(index + 1)} className={`${ARROW_BTN} right-2`}>
-            <NextIcon />
-          </button>
-        </div>
-        <figcaption className="flex items-start justify-between gap-3">
+      <figure onClick={(e) => e.stopPropagation()} className="lightbox-zoom relative w-fit max-w-[min(100%,64rem)] space-y-2">
+        <img
+          key={img.src}
+          src={img.src}
+          alt={img.alt[lang]}
+          className="max-h-[75vh] w-auto max-w-full rounded-sm border border-gold/40 shadow-[0_0_40px_rgb(0_0_0/0.7)]"
+        />
+        <button type="button" aria-label={t('projects.galleryPrev')} disabled={index === 0} onClick={() => onChange(index - 1)} className={`${ZOOM_ARROW_BTN} left-0 sm:-left-14`}>
+          <BackIcon />
+        </button>
+        <button type="button" aria-label={t('projects.galleryNext')} disabled={index === last} onClick={() => onChange(index + 1)} className={`${ZOOM_ARROW_BTN} right-0 sm:-right-14`}>
+          <NextIcon />
+        </button>
+        <figcaption className="flex w-0 min-w-full items-start justify-between gap-3">
           <p className="text-xs text-parchment/80">{img.alt[lang]}</p>
           <span className="shrink-0 font-mono text-xs text-gold/80">
             {index + 1} / {images.length}
@@ -286,7 +292,7 @@ function Lightbox({
           type="button"
           aria-label={t('hud.close')}
           onClick={onClose}
-          className="absolute -top-3 -right-3 grid size-9 place-items-center rounded-full border border-gold/50 bg-black/80 text-gold transition hover:bg-gold/20 focus-visible:outline-2 focus-visible:outline-gold"
+          className={`${ROUND_BTN} -top-12 right-0 sm:-right-14`}
         >
           <CloseIcon />
         </button>
