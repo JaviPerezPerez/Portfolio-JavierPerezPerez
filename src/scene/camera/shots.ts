@@ -13,10 +13,10 @@ export interface CameraShot {
 
 /** Encuadres "de diseño", pensados para 16:9. */
 export const SHOTS: Record<View, CameraShot> = {
-  overview: { position: [14.2, 11.2, 16.4], target: [0.4, 0.2, 0.6], fov: 36 },
+  overview: { position: [15.0, 12.4, 17.3], target: [0.4, 0.75, 0.6], fov: 36 },
   about: { position: [1.6, 2.75, 0.3], target: ANCHORS.about.focus, fov: 38 },
-  projects: { position: [0.35, 2.35, 4.05], target: ANCHORS.projects.focus, fov: 38 },
-  skills: { position: [-0.8, 2.4, -1.5], target: ANCHORS.skills.focus, fov: 38 },
+  projects: { position: [-2.3, 2.4, 4.85], target: ANCHORS.projects.focus, fov: 38 },
+  skills: { position: [-1.05, 2.3, -0.85], target: ANCHORS.skills.focus, fov: 38 },
   contact: { position: [-1.3, 2.25, 2.1], target: ANCHORS.contact.focus, fov: 38 },
 };
 
