@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
+import { modelUrl } from '../models/useBaked';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { Box3, BufferGeometry, Color, Matrix4, Mesh, ShaderMaterial, Vector3, type Group } from 'three';
@@ -17,7 +18,7 @@ import type { DragonState, Ring } from './Dragon';
  * Todos los clones comparten geometría y material: solo cambian su matriz.
  */
 
-const BASE = `${import.meta.env.BASE_URL}models/`;
+const NUBE = modelUrl('nube');
 const DRACO = `${import.meta.env.BASE_URL}draco/`;
 
 /** Largo de la nube de cada pata (unidades del mundo). */
@@ -61,7 +62,7 @@ interface Puff {
 }
 
 export function DragonClouds({ state }: { state: RefObject<DragonState> }) {
-  const gltf = useGLTF(BASE + 'nube.glb', DRACO);
+  const gltf = useGLTF(NUBE, DRACO);
 
   const res = useMemo(() => {
     // Geometría normalizada: largo 1 en Z, espiral gruesa (+X en el .glb) hacia +Z,
@@ -215,4 +216,4 @@ export function DragonClouds({ state }: { state: RefObject<DragonState> }) {
   );
 }
 
-useGLTF.preload(BASE + 'nube.glb', DRACO);
+useGLTF.preload(NUBE, DRACO);

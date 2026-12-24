@@ -49,7 +49,8 @@ const RIM: Partial<Record<ModelName, number>> = {
 /** No proyectan sombra (solo la reciben): son el "suelo" y nadie queda debajo. Ahorra la pasada de sombras. */
 const NO_CAST: ReadonlySet<ModelName> = new Set(['island_top', 'island_cliff', 'tavern_floor', 'sill_props']);
 
-const url = (name: ModelName) => `${import.meta.env.BASE_URL}models/${name}.glb`;
+export const modelUrl = (name: string) => `${import.meta.env.BASE_URL}models/${name}.glb?v=${__MODELS_VERSION__}`;
+const url = (name: ModelName) => modelUrl(name);
 /** Decodificador Draco servido por la propia web (public/draco), sin depender de un CDN. */
 const DRACO = `${import.meta.env.BASE_URL}draco/`;
 
