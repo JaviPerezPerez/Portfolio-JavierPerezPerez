@@ -1,60 +1,28 @@
-import { useMemo } from 'react';
-import { Stars } from '@react-three/drei';
-import { BackSide, Color, SphereGeometry, Float32BufferAttribute } from 'three';
+import { Environment, Lightformer } from '@react-three/drei';
 import { useSceneStore } from '@/store/useSceneStore';
-
-/** Cúpula de cielo nocturno con degradado violeta (como las noches de Elwynn). */
-function SkyDome() {
-  const geo = useMemo(() => {
-    const g = new SphereGeometry(70, 32, 16);
-    const top = new Color('#090820');
-    const mid = new Color('#2a1f5a');
-    const horizon = new Color('#5a3a6e');
-    const colors: number[] = [];
-    const p = g.attributes.position;
-    const c = new Color();
-    for (let i = 0; i < p.count; i++) {
-      const t = p.getY(i) / 70; // -1..1
-      if (t > 0.15) c.copy(mid).lerp(top, Math.min((t - 0.15) / 0.6, 1));
-      else c.copy(horizon).lerp(mid, Math.max((t + 0.3) / 0.45, 0));
-      colors.push(c.r, c.g, c.b);
-    }
-    g.setAttribute('color', new Float32BufferAttribute(colors, 3));
-    return g;
-  }, []);
-  return (
-    <mesh geometry={geo}>
-      <meshBasicMaterial vertexColors side={BackSide} fog={false} depthWrite={false} />
-    </mesh>
-  );
-}
+import { MOON_LIGHT } from './shaders/rim';
+import { Sky } from './sky/Sky';
 
 /**
- * Iluminación "WoW nocturno":
- * - hemisferio violeta/ámbar alto: las texturas ya llevan la sombra pintada,
- *   así que la luz global es suave y generosa (nada de negros duros)
- * - luna direccional azulada desde atrás-izquierda (única con sombras)
+ * Iluminación nocturna de alto contraste:
+ * - luna direccional plateada desde atrás-derecha (única con sombras), la misma que se ve en el cielo
+ * - hemisferio índigo muy bajo: las sombras son azules, nunca negras
  * - el calor lo aportan fuego, farolillos y velas (pointLights en sus props)
+ * - en calidad alta, un entorno diminuto generado una vez da reflejos a bronce, laca, cristal y suelo
  */
 export function Lights() {
   const quality = useSceneStore((s) => s.quality);
   const shadowSize = quality === 'high' ? 2048 : 1024;
   return (
     <>
-      <SkyDome />
-      <Stars radius={55} depth={10} count={1500} factor={3} saturation={0.4} fade speed={0.4} />
-      {/* luna */}
-      <mesh position={[-28, 26, -40]}>
-        <sphereGeometry args={[3, 24, 24]} />
-        <meshBasicMaterial color={[2.2, 2.3, 2.8]} toneMapped={false} fog={false} />
-      </mesh>
+      <Sky />
 
-      <hemisphereLight args={['#8a7ad8', '#5a3a20', 0.9]} />
-      <ambientLight color="#4a3a6a" intensity={0.35} />
+      <hemisphereLight args={['#7d92e0', '#4a3040', 1.05]} />
+      <ambientLight color="#3d4a80" intensity={0.5} />
       <directionalLight
-        position={[-14, 16, -8]}
-        color="#a8b8ff"
-        intensity={1.6}
+        position={MOON_LIGHT}
+        color="#a9bcff"
+        intensity={2.1}
         castShadow
         shadow-mapSize={[shadowSize, shadowSize]}
         shadow-bias={-0.0004}
@@ -66,8 +34,18 @@ export function Lights() {
         shadow-camera-near={1}
         shadow-camera-far={45}
       />
-      {/* contraluz cálido desde delante-derecha para modelar volúmenes */}
-      <directionalLight position={[10, 8, 12]} color="#ffb070" intensity={0.55} />
+      {/* relleno cálido desde la cámara para modelar volúmenes */}
+      <directionalLight position={[10, 8, 12]} color="#ffb27a" intensity={0.6} />
+
+      {quality === 'high' && (
+        <Environment resolution={64} frames={1} environmentIntensity={0.55}>
+          <color attach="background" args={['#10183a']} />
+          <Lightformer form="circle" color="#c4d2ff" intensity={5} position={[5, 8, -7]} scale={4} target={[0, 0, 0]} />
+          <Lightformer color="#ff9240" intensity={3.2} position={[-1.5, 0.6, -6]} scale={[5, 2.5, 1]} target={[0, 0, 0]} />
+          <Lightformer color="#ffb060" intensity={1.4} position={[6, 1, 4]} scale={[3, 4, 1]} target={[0, 0, 0]} />
+          <Lightformer color="#4a62c0" intensity={1.2} position={[-6, 3, 3]} scale={[3, 5, 1]} target={[0, 0, 0]} />
+        </Environment>
+      )}
     </>
   );
 }

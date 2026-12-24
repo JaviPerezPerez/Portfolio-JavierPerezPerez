@@ -310,6 +310,13 @@ def flat_quad(name, w, h, loc=(0, 0, 0), rot=(0, 0, 0), mat=None, thick=0.004, c
 # ───────────────────────── materiales "pintados" ─────────────────────────
 
 _MATS: dict[str, bpy.types.Material] = {}
+# Datos para los pases PBR (rugosidad/metal y normales) de cada material
+_PBR: dict[str, dict] = {}
+
+
+def reset_materials():
+    _MATS.clear()
+    _PBR.clear()
 
 
 def _sock(sockets, ident):
@@ -334,6 +341,17 @@ def _mix(nt, a, b, fac=1.0, blend="MIX"):
         else:
             nt.links.new(v, _sock(n.inputs, ident))
     return _sock(n.outputs, "Result_Color")
+
+
+def _math(nt, op, a, b):
+    n = nt.nodes.new("ShaderNodeMath")
+    n.operation = op
+    for i, v in enumerate((a, b)):
+        if isinstance(v, (int, float)):
+            n.inputs[i].default_value = v
+        else:
+            nt.links.new(v, n.inputs[i])
+    return n.outputs["Value"]
 
 
 def _ramp(nt, fac_socket, stops):
@@ -378,22 +396,41 @@ def _coords(nt, scale=(1, 1, 1)):
     return mp.outputs["Vector"]
 
 
-def _painted(nt, color, edge_strength=0.35, ao_dist=0.25):
-    """
-    El "pincel" de WoW, como shader:
-      color × luz cenital pintada × oclusión ambiental + brillo cálido en aristas.
-    Se hornea a textura con un bake EMIT.
-    """
+def _noise(nt, co, scale, detail=3.0, rough=0.5):
+    n = nt.nodes.new("ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value = scale
+    n.inputs["Detail"].default_value = detail
+    n.inputs["Roughness"].default_value = rough
+    nt.links.new(co, n.inputs["Vector"])
+    return n.outputs["Fac"]
+
+
+def _island(nt):
+    """Valor 0..1 distinto en cada pieza suelta (tablón, sillar, teja, libro…) aunque compartan material."""
+    return nt.nodes.new("ShaderNodeNewGeometry").outputs["Random Per Island"]
+
+
+def _normal_z(nt):
     geo = nt.nodes.new("ShaderNodeNewGeometry")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(geo.outputs["Normal"], sep.inputs["Vector"])
-    up = _maprange(nt, sep.outputs["Z"], -1.0, 1.0, 0.5, 1.2)
+    return sep.outputs["Z"]
+
+
+def _painted(nt, color, edge_strength=0.35, ao_dist=0.25):
+    """
+    El "pincel" de la escena, como shader:
+      color × luz cenital pintada × oclusión ambiental + aristas gastadas.
+    Se hornea a textura con un bake EMIT. El brillo ya no se pinta: sale de los mapas PBR.
+    """
+    up = _maprange(nt, _normal_z(nt), -1.0, 1.0, 0.58, 1.12)
 
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
     ao.samples = 16
     ao.inputs["Distance"].default_value = ao_dist
-    occl = _maprange(nt, ao.outputs["AO"], 0.0, 1.0, 0.38, 1.0)
+    occl = _maprange(nt, ao.outputs["AO"], 0.0, 1.0, 0.3, 1.0)
 
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
     bev = nt.nodes.new("ShaderNodeBevel")
     bev.samples = 8
     bev.inputs["Radius"].default_value = 0.02
@@ -401,19 +438,56 @@ def _painted(nt, color, edge_strength=0.35, ao_dist=0.25):
     dot.operation = "DOT_PRODUCT"
     nt.links.new(bev.outputs["Normal"], dot.inputs[0])
     nt.links.new(geo.outputs["Normal"], dot.inputs[1])
-    edge = _maprange(nt, dot.outputs["Value"], 0.7, 0.98, edge_strength, 0.0)
+    # desgaste irregular: la arista solo aclara donde el ruido lo permite
+    wear = _maprange(nt, _noise(nt, _coords(nt), 9.0, 4), 0.35, 0.65, 0.35, 1.0)
+    edge = _math(nt, "MULTIPLY", _maprange(nt, dot.outputs["Value"], 0.7, 0.98, edge_strength * 0.6, 0.0), wear)
 
     c = _mix(nt, color, up, 1.0, "MULTIPLY")
     c = _mix(nt, c, occl, 1.0, "MULTIPLY")
-    c = _mix(nt, c, (0.85, 0.55, 0.3), edge, "SCREEN")
-    return c
+    # la arista se aclara con el propio color (madera cruda, bronce vivo), no con naranja puro
+    worn = _mix(nt, _mix(nt, color, (0.55, 0.45, 0.36), 0.45), (1.0, 1.0, 1.0), 0.06)
+    return _mix(nt, c, worn, edge, "MIX")
 
 
-def _finish(name, nt, color_socket, **kw):
+def _finish(name, nt, color_socket, rough=0.8, metal=0.0, height=None, bump=0.012, **kw):
+    """`rough` puede ser número o socket; `height` (socket 0..1) da el relieve del mapa de normales."""
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     em = nt.nodes.new("ShaderNodeEmission")
     nt.links.new(_painted(nt, color_socket, **kw), em.inputs["Color"])
     nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+    _PBR[name] = dict(nt=nt, out=out, em=em, rough=rough, metal=metal, height=height, bump=bump)
+
+
+def _to_orm(d):
+    """Cambia el material para emitir (1, rugosidad, metal): formato de glTF."""
+    nt = d["nt"]
+    comb = nt.nodes.new("ShaderNodeCombineColor")
+    comb.inputs["Red"].default_value = 1.0
+    if isinstance(d["rough"], (int, float)):
+        comb.inputs["Green"].default_value = d["rough"]
+    else:
+        nt.links.new(d["rough"], comb.inputs["Green"])
+    comb.inputs["Blue"].default_value = d["metal"]
+    nt.links.new(comb.outputs["Color"], d["em"].inputs["Color"])
+
+
+def _to_normal(d):
+    """Superficie difusa con aristas suavizadas (nodo Bevel) y relieve procedural: para el pase NORMAL."""
+    nt = d["nt"]
+    bsdf = nt.nodes.new("ShaderNodeBsdfDiffuse")
+    bev = nt.nodes.new("ShaderNodeBevel")
+    bev.samples = 8
+    bev.inputs["Radius"].default_value = 0.012
+    normal = bev.outputs["Normal"]
+    if d["height"] is not None:
+        b = nt.nodes.new("ShaderNodeBump")
+        b.inputs["Strength"].default_value = 1.0
+        b.inputs["Distance"].default_value = d["bump"]
+        nt.links.new(d["height"], b.inputs["Height"])
+        nt.links.new(normal, b.inputs["Normal"])
+        normal = b.outputs["Normal"]
+    nt.links.new(normal, bsdf.inputs["Normal"])
+    nt.links.new(bsdf.outputs["BSDF"], d["out"].inputs["Surface"])
 
 
 def _new_mat(key):
@@ -427,49 +501,60 @@ def _new_mat(key):
     return m, nt
 
 
-def mat_wood(base="#8a5530", dark="#3e2212", light="#c08a50", scale=6.0, axis="X", key=None):
-    """Madera: vetas onduladas en la dirección `axis` (de Blender)."""
+def mat_wood(base="#4a2e1e", dark="#1e110a", light="#7a5232", scale=6.0, axis="X", key=None, rough=0.62, var=0.28):
+    """Madera: vetas onduladas en la dirección `axis` (de Blender), con tono y brillo propios en cada tabla."""
     key = key or f"wood_{base}_{axis}_{scale}"
     m, nt = _new_mat(key)
     if m is None:
         return _MATS[key]
     stretch = {"X": (0.6, scale, scale), "Y": (scale, 0.6, scale), "Z": (scale, scale, 0.6)}[axis]
-    co = _coords(nt, stretch)
-    noise = nt.nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 2.5
-    noise.inputs["Detail"].default_value = 3
+    isl = _island(nt)
+    # cada tabla lee la veta en otro sitio: nada de dibujo continuo entre piezas
+    co = nt.nodes.new("ShaderNodeVectorMath")
+    co.operation = "ADD"
+    off = nt.nodes.new("ShaderNodeCombineXYZ")
+    for i, k in enumerate((37.0, 53.0, 71.0)):
+        nt.links.new(_math(nt, "MULTIPLY", isl, k), off.inputs[i])
+    nt.links.new(_coords(nt, stretch), co.inputs[0])
+    nt.links.new(off.outputs["Vector"], co.inputs[1])
+    co = co.outputs["Vector"]
     wave = nt.nodes.new("ShaderNodeTexWave")
     wave.wave_type = "BANDS"
     wave.bands_direction = "Z" if axis != "Z" else "X"
     wave.inputs["Scale"].default_value = 0.7
     wave.inputs["Distortion"].default_value = 9
-    wave.inputs["Detail"].default_value = 2
-    nt.links.new(co, noise.inputs["Vector"])
+    wave.inputs["Detail"].default_value = 3
     nt.links.new(co, wave.inputs["Vector"])
+    fine = _noise(nt, co, 9.0, 5, 0.65)
     grain = _ramp(nt, wave.outputs["Fac"], [(0.0, dark), (0.35, base), (0.9, light)])
-    grain = _mix(nt, hex_rgb(base), grain, 0.45)
-    tint = _maprange(nt, noise.outputs["Fac"], 0.3, 0.7, 0.85, 1.1)
-    _finish(key, nt, _mix(nt, grain, tint, 1.0, "MULTIPLY"))
+    grain = _mix(nt, hex_rgb(base), grain, 0.6)
+    fibre = _maprange(nt, fine, 0.3, 0.7, 0.72, 1.14)
+    tint = _maprange(nt, isl, 0.0, 1.0, 1 - var, 1 + var)
+    c = _mix(nt, _mix(nt, grain, fibre, 1.0, "MULTIPLY"), tint, 1.0, "MULTIPLY")
+    height = _math(nt, "ADD", _math(nt, "MULTIPLY", wave.outputs["Fac"], 0.45), _math(nt, "MULTIPLY", fine, 0.55))
+    r = _math(nt, "ADD", _maprange(nt, fine, 0.3, 0.7, rough + 0.14, rough - 0.08), _maprange(nt, isl, 0, 1, -0.08, 0.08))
+    _finish(key, nt, c, rough=r, height=height, bump=0.006)
     return m
 
 
-def mat_flat(color="#888888", noise=0.15, key=None, edge=0.35, scale=8.0):
-    """Color con variación suave (metales pintados, tela, plumas, cuero)."""
+def mat_flat(color="#888888", noise=0.15, key=None, edge=0.35, scale=8.0, rough=0.8, metal=0.0, bump=0.004, var=0.0, patina=None):
+    """Color con variación suave (metales, tela, plumas, cuero). `patina`: segundo color en manchas."""
     key = key or f"flat_{color}_{noise}"
     m, nt = _new_mat(key)
     if m is None:
         return _MATS[key]
-    co = _coords(nt, (scale, scale, scale))
-    n = nt.nodes.new("ShaderNodeTexNoise")
-    n.inputs["Scale"].default_value = 1.0
-    n.inputs["Detail"].default_value = 4
-    nt.links.new(co, n.inputs["Vector"])
-    v = _maprange(nt, n.outputs["Fac"], 0.3, 0.7, 1 - noise, 1 + noise)
-    _finish(key, nt, _mix(nt, hex_rgb(color), v, 1.0, "MULTIPLY"), edge_strength=edge)
+    n = _noise(nt, _coords(nt, (scale,) * 3), 1.0, 5, 0.6)
+    c = _mix(nt, hex_rgb(color), _maprange(nt, n, 0.3, 0.7, 1 - noise, 1 + noise), 1.0, "MULTIPLY")
+    if patina:
+        c = _mix(nt, c, hex_rgb(patina), _maprange(nt, _noise(nt, _coords(nt, (scale * 0.7,) * 3), 1.3, 4), 0.5, 0.68, 0.0, 0.6))
+    if var:
+        c = _mix(nt, c, _maprange(nt, _island(nt), 0, 1, 1 - var, 1 + var), 1.0, "MULTIPLY")
+    r = _maprange(nt, n, 0.3, 0.7, min(rough + 0.14, 1.0), max(rough - 0.1, 0.05))
+    _finish(key, nt, c, edge_strength=edge, rough=r, metal=metal, height=n, bump=bump)
     return m
 
 
-def mat_stone(base="#7a7480", mortar="#2e2a33", scale=5.0, key=None):
+def mat_stone(base="#4c4a55", mortar="#17151c", scale=5.0, key=None):
     key = key or f"stone_{base}_{scale}"
     m, nt = _new_mat(key)
     if m is None:
@@ -478,105 +563,103 @@ def mat_stone(base="#7a7480", mortar="#2e2a33", scale=5.0, key=None):
     vor = nt.nodes.new("ShaderNodeTexVoronoi")
     vor.feature = "DISTANCE_TO_EDGE"
     nt.links.new(co, vor.inputs["Vector"])
-    n = nt.nodes.new("ShaderNodeTexNoise")
-    n.inputs["Scale"].default_value = 3
-    nt.links.new(co, n.inputs["Vector"])
+    n = _noise(nt, co, 3, 3)
     stones = _ramp(nt, vor.outputs["Distance"], [(0.0, mortar), (0.06, base), (0.4, base)])
-    tint = _maprange(nt, n.outputs["Fac"], 0.3, 0.7, 0.75, 1.2)
-    _finish(key, nt, _mix(nt, stones, tint, 1.0, "MULTIPLY"))
+    _finish(key, nt, _mix(nt, stones, _maprange(nt, n, 0.3, 0.7, 0.75, 1.2), 1.0, "MULTIPLY"), rough=0.88, height=n, bump=0.02)
     return m
 
 
-def mat_parchment(key="parchment", lines=True, direction="Z"):
+def mat_parchment(key="parchment", lines=False, direction="Z"):
+    """Pergamino envejecido. La escritura e ilustraciones las pinta React con canvas (nítidas y sin peso)."""
     m, nt = _new_mat(key)
     if m is None:
         return _MATS[key]
     co = _coords(nt, (1, 1, 1))
-    n = nt.nodes.new("ShaderNodeTexNoise")
-    n.inputs["Scale"].default_value = 6
-    nt.links.new(co, n.inputs["Vector"])
-    paper = _ramp(nt, n.outputs["Fac"], [(0.3, "#b8955a"), (0.55, "#e6d3a3"), (0.75, "#f2e4bc")])
+    n = _noise(nt, co, 7, 5)
+    paper = _ramp(nt, n, [(0.28, "#7a5f38"), (0.5, "#b0925f"), (0.75, "#c9b081")])
+    # canto de las hojas: líneas muy finas
     if lines:
         w = nt.nodes.new("ShaderNodeTexWave")
         w.wave_type = "BANDS"
         w.bands_direction = direction
-        w.wave_profile = "SAW"
-        w.inputs["Scale"].default_value = 3.2
+        w.inputs["Scale"].default_value = 60
         nt.links.new(co, w.inputs["Vector"])
-        ink = _maprange(nt, w.outputs["Fac"], 0.86, 0.9, 0.0, 0.85)
-        paper = _mix(nt, paper, (0.08, 0.04, 0.02), ink, "MIX")
-    _finish(key, nt, paper, edge_strength=0.15)
+        paper = _mix(nt, paper, _maprange(nt, w.outputs["Fac"], 0.2, 0.8, 0.62, 1.05), 1.0, "MULTIPLY")
+    _finish(key, nt, paper, edge_strength=0.15, rough=0.9, height=n, bump=0.004)
     return m
 
 
-def mat_rock(base="#7a7268", moss=True, key=None, scale=1.6):
-    """Piedra tallada: variación de color amplia (cada bloque distinto) y musgo en las caras de arriba."""
+def mat_rock(base="#55525a", moss=True, key=None, scale=1.6, moss_z=None, var=0.24):
+    """
+    Piedra tallada: cada bloque con su tono, picado con relieve y musgo en las caras de arriba.
+    `moss_z=(z0, z1)`: además, humedad y musgo que suben desde el suelo (se desvanecen en z1).
+    """
     key = key or f"rock_{base}_{moss}"
     m, nt = _new_mat(key)
     if m is None:
         return _MATS[key]
     co = _coords(nt, (scale, scale, scale))
-    n = nt.nodes.new("ShaderNodeTexNoise")
-    n.inputs["Scale"].default_value = 1.0
-    n.inputs["Detail"].default_value = 3
-    nt.links.new(co, n.inputs["Vector"])
-    fine = nt.nodes.new("ShaderNodeTexNoise")
-    fine.inputs["Scale"].default_value = 14.0
-    fine.inputs["Detail"].default_value = 5
-    nt.links.new(co, fine.inputs["Vector"])
-    var = _maprange(nt, n.outputs["Fac"], 0.3, 0.7, 0.72, 1.22)
-    grit = _maprange(nt, fine.outputs["Fac"], 0.35, 0.65, 0.88, 1.08)
-    c = _mix(nt, hex_rgb(base), var, 1.0, "MULTIPLY")
-    c = _mix(nt, c, grit, 1.0, "MULTIPLY")
-    if moss:
-        geo = nt.nodes.new("ShaderNodeNewGeometry")
-        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-        nt.links.new(geo.outputs["Normal"], sep.inputs["Vector"])
-        up = _maprange(nt, sep.outputs["Z"], 0.5, 0.9, 0.0, 1.0)
-        patch = _maprange(nt, fine.outputs["Fac"], 0.45, 0.6, 0.0, 1.0)
-        mm = nt.nodes.new("ShaderNodeMath")
-        mm.operation = "MULTIPLY"
-        nt.links.new(up, mm.inputs[0])
-        nt.links.new(patch, mm.inputs[1])
-        c = _mix(nt, c, hex_rgb("#5a7a2e"), mm.outputs["Value"], "MIX")
-    _finish(key, nt, c, edge_strength=0.3)
+    big = _noise(nt, co, 1.6, 4)
+    fine = _noise(nt, co, 11.0, 6, 0.62)
+    c = _mix(nt, hex_rgb(base), _maprange(nt, big, 0.3, 0.7, 0.74, 1.2), 1.0, "MULTIPLY")
+    c = _mix(nt, c, _maprange(nt, fine, 0.32, 0.68, 0.7, 1.16), 1.0, "MULTIPLY")
+    isl = _island(nt)
+    c = _mix(nt, c, _maprange(nt, isl, 0, 1, 1 - var, 1 + var), 1.0, "MULTIPLY")
+    # algunos bloques tiran a ocre
+    c = _mix(nt, c, hex_rgb("#6a5842"), _maprange(nt, isl, 0.7, 1.0, 0.0, 0.4))
+    if moss or moss_z:
+        patch = _maprange(nt, fine, 0.44, 0.58, 0.0, 1.0)
+        amount = _maprange(nt, _normal_z(nt), 0.5, 0.9, 0.0, 0.85)
+        if moss_z:
+            tc = nt.nodes.new("ShaderNodeTexCoord")
+            sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+            nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
+            low = _maprange(nt, _math(nt, "ADD", sep.outputs["Z"], _math(nt, "MULTIPLY", big, -0.9)), moss_z[0] - 0.45, moss_z[1] - 0.45, 0.8, 0.0)
+            amount = _math(nt, "MAXIMUM", amount, low) if moss else low
+        mossc = _ramp(nt, fine, [(0.4, "#1f2c14"), (0.7, "#4a5a28")])
+        c = _mix(nt, c, mossc, _math(nt, "MULTIPLY", amount, patch))
+    height = _math(nt, "ADD", _math(nt, "MULTIPLY", big, 0.5), _math(nt, "MULTIPLY", fine, 0.5))
+    _finish(key, nt, c, edge_strength=0.3, rough=_maprange(nt, fine, 0.3, 0.7, 0.95, 0.74), height=height, bump=0.03)
     return m
 
 
-# Paleta compartida
+# Paleta compartida: oriental nocturna (ébano, bermellón envejecido, teja carbón, bronce)
 def palette():
     return {
-        "wood": mat_wood("#8a5530", "#3e2212", "#c08a50"),
-        "wood_dark": mat_wood("#5e3820", "#2a160a", "#8a5a34", key="wood_dark"),
-        "wood_light": mat_wood("#a8703c", "#5a3418", "#d8a060", key="wood_light"),
-        "wood_v": mat_wood("#8a5530", "#3e2212", "#c08a50", axis="Z", key="wood_v"),
-        "lacquer": mat_flat("#9a2418", 0.12, key="lacquer", edge=0.5),
-        "lacquer_purple": mat_flat("#4a1a5a", 0.12, key="lacquer_purple", edge=0.5),
-        "gold": mat_flat("#e0a940", 0.2, key="gold", edge=0.45),
-        "iron": mat_flat("#3a3634", 0.25, key="iron", edge=0.55),
-        "leather": mat_flat("#5a1c16", 0.2, key="leather"),
-        "leather_dark": mat_flat("#2a1410", 0.2, key="leather_dark"),
-        "feather": mat_flat("#1a1a28", 0.3, key="feather", edge=0.12, scale=30),
-        "beak": mat_flat("#3a3438", 0.1, key="beak", edge=0.15),
+        "wood": mat_wood("#4e3020", "#1f120b", "#7c5434", key="wood"),
+        "wood_dark": mat_wood("#2c1c15", "#120a07", "#4a3022", key="wood_dark", rough=0.5),
+        "wood_light": mat_wood("#6e4a2c", "#33200f", "#966c40", key="wood_light"),
+        "wood_v": mat_wood("#4e3020", "#1f120b", "#7c5434", axis="Z", key="wood_v"),
+        # laca: bermellón muy oscuro, saltado hasta la madera
+        "lacquer": mat_flat("#4c1712", 0.22, key="lacquer", edge=0.55, rough=0.36, patina="#26100c", bump=0.003, var=0.12),
+        "lacquer_purple": mat_flat("#2a1b30", 0.18, key="lacquer_purple", edge=0.5, rough=0.4, patina="#17101a"),
+        "ebony": mat_flat("#1d1615", 0.22, key="ebony", edge=0.5, rough=0.34, patina="#2a1d18", bump=0.003),
+        "gold": mat_flat("#a37a3c", 0.28, key="gold", edge=0.6, rough=0.4, metal=0.8, patina="#4a4230", scale=14),
+        "iron": mat_flat("#45434a", 0.3, key="iron", edge=0.6, rough=0.5, metal=0.7, patina="#38261c", scale=14),
+        "leather": mat_flat("#43201a", 0.25, key="leather", rough=0.55, scale=22, bump=0.006, patina="#2a1410"),
+        "leather_dark": mat_flat("#1f1512", 0.25, key="leather_dark", rough=0.55, scale=22, bump=0.006),
+        "feather": mat_flat("#15161f", 0.35, key="feather", edge=0.35, scale=26, rough=0.42, patina="#1d2742", var=0.3, bump=0.004),
+        "beak": mat_flat("#26242a", 0.2, key="beak", edge=0.35, rough=0.32, scale=30),
         "paper": mat_parchment(),
-        "paper_flat": mat_parchment("paper_flat", direction="Y"),
-        "paper_plain": mat_parchment("paper_plain", lines=False),
-        "cloth_blue": mat_flat("#2a3a7a", 0.2, key="cloth_blue"),
-        "cloth_red": mat_flat("#7a1a1a", 0.2, key="cloth_red"),
-        "tile": mat_flat("#b0482a", 0.18, key="tile", edge=0.5),
-        "wax_red": mat_flat("#8a1c2b", 0.1, key="wax_red", edge=0.6),
+        "paper_flat": mat_parchment("paper_flat"),
+        "paper_plain": mat_parchment("paper_plain"),
+        "paper_edge": mat_parchment("paper_edge", lines=True),
+        "cloth_blue": mat_flat("#202b46", 0.25, key="cloth_blue", rough=0.92, scale=30, bump=0.006),
+        "cloth_red": mat_flat("#4a1a1a", 0.25, key="cloth_red", rough=0.92, scale=30, bump=0.006),
+        "tile": mat_flat("#343844", 0.25, key="tile", edge=0.6, rough=0.5, patina="#2a3230", var=0.32, bump=0.008),
+        "wax_red": mat_flat("#6e1820", 0.15, key="wax_red", edge=0.5, rough=0.35),
         "stone": mat_stone(),
         "rock": mat_rock(),
-        "rock_dark": mat_rock("#5e5852", moss=False, key="rock_dark"),
-        "rock_warm": mat_rock("#8a7a6a", key="rock_warm"),
-        "mortar": mat_flat("#2e2824", 0.1, key="mortar", edge=0.0),
-        "plaster": mat_flat("#d9c39a", 0.14, key="plaster", edge=0.1, scale=2.5),
-        "beam": mat_wood("#5a3720", "#2a160a", "#7a5030", key="beam"),
-        "beam_v": mat_wood("#5a3720", "#2a160a", "#7a5030", axis="Z", key="beam_v"),
-        "floor": mat_wood("#7a4c2a", "#3a2010", "#a87040", scale=4.0, key="floor"),
-        "tile_dark": mat_flat("#6a2414", 0.15, key="tile_dark", edge=0.3),
-        "soot": mat_flat("#1a1210", 0.2, key="soot", edge=0.1),
-        "dark": mat_flat("#141218", 0.1, key="dark", edge=0.3),
+        "rock_dark": mat_rock("#3a383f", moss=False, key="rock_dark"),
+        "rock_warm": mat_rock("#5f564e", key="rock_warm"),
+        "mortar": mat_flat("#1c1918", 0.15, key="mortar", edge=0.0, rough=0.95),
+        "plaster": mat_flat("#9c8462", 0.2, key="plaster", edge=0.1, scale=2.5, rough=0.92, patina="#6a5640", bump=0.01),
+        "beam": mat_wood("#2e1e17", "#120a07", "#523626", key="beam", rough=0.5),
+        "beam_v": mat_wood("#2e1e17", "#120a07", "#523626", axis="Z", key="beam_v", rough=0.5),
+        "floor": mat_wood("#55341f", "#22130b", "#80552f", scale=4.0, key="floor", rough=0.42, var=0.34),
+        "tile_dark": mat_flat("#20232b", 0.2, key="tile_dark", edge=0.35, rough=0.6),
+        "soot": mat_flat("#0e0a09", 0.25, key="soot", edge=0.1, rough=0.95),
+        "dark": mat_flat("#100e13", 0.15, key="dark", edge=0.3, rough=0.5),
     }
 
 
@@ -591,14 +674,33 @@ def _select_only(objs):
     bpy.context.view_layer.objects.active = objs[0]
 
 
-def bake_and_export(objs, name: str, out_glb: str, out_png: str, size=1024, samples=16):
+def _setup_cycles(samples):
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = samples
+    scene.render.bake.margin = 8
+    scene.cycles.device = "CPU"
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    for kind in ("OPTIX", "CUDA", "HIP", "METAL"):
+        try:
+            prefs.compute_device_type = kind
+            prefs.get_devices()
+        except TypeError:
+            continue
+        if any(d.type == kind for d in prefs.devices):
+            for d in prefs.devices:
+                d.use = d.type == kind
+            scene.cycles.device = "GPU"
+            break
+
+
+def bake_and_export(objs, name: str, out_glb: str, out_png: str, size=1024, samples=16, pbr=True):
     """
     1. UV automáticas (todos los objetos comparten un atlas)
-    2. Bake EMIT del shader "pintado" a una textura
-    3. Sustituye los materiales por uno estándar con esa textura
-    4. Exporta GLB (texturas WebP) y deja la textura en PNG para revisarla
+    2. Bakes a textura: color "pintado" (EMIT) y, si `pbr`, rugosidad/metal (EMIT) y normales, a la mitad de tamaño
+    3. Sustituye los materiales por uno estándar con esas texturas
+    4. Exporta GLB (texturas WebP) y deja la textura de color en PNG para revisarla
     """
-    scene = bpy.context.scene
     for o in objs:
         if not o.data.uv_layers:
             o.data.uv_layers.new(name="UVMap")
@@ -610,29 +712,37 @@ def bake_and_export(objs, name: str, out_glb: str, out_png: str, size=1024, samp
     bpy.ops.uv.pack_islands(margin=0.004, rotate=True)
     bpy.ops.object.mode_set(mode="OBJECT")
 
-    img = bpy.data.images.new(f"{name}_baked", size, size, alpha=False)
-    img.colorspace_settings.name = "sRGB"
-    used = set()
-    for o in objs:
-        for slot in o.material_slots:
-            mat = slot.material
-            if mat is None or mat.name in used:
-                continue
-            used.add(mat.name)
-            node = mat.node_tree.nodes.new("ShaderNodeTexImage")
+    used = {s.material.name: s.material for o in objs for s in o.material_slots if s.material}
+    targets = {}
+    for mat in used.values():
+        node = mat.node_tree.nodes.new("ShaderNodeTexImage")
+        mat.node_tree.nodes.active = node
+        targets[mat.name] = node
+
+    def bake(suffix, kind, px, srgb):
+        img = bpy.data.images.new(f"{name}_{suffix}", px, px, alpha=False)
+        img.colorspace_settings.name = "sRGB" if srgb else "Non-Color"
+        for node in targets.values():
             node.image = img
-            mat.node_tree.nodes.active = node
+        _select_only(objs)
+        bpy.ops.object.bake(type=kind)
+        img.pack()
+        return img
 
-    scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
-    scene.cycles.samples = samples
-    scene.render.bake.margin = 8
-    _select_only(objs)
-    bpy.ops.object.bake(type="EMIT")
-
+    _setup_cycles(samples)
+    img = bake("baked", "EMIT", size, True)
     img.filepath_raw = out_png
     img.file_format = "PNG"
     img.save()
+    orm = nrm = None
+    if pbr:
+        half = size // 2
+        for k in used:
+            _to_orm(_PBR[k])
+        orm = bake("orm", "EMIT", half, False)
+        for k in used:
+            _to_normal(_PBR[k])
+        nrm = bake("normal", "NORMAL", half, False)
 
     baked = bpy.data.materials.new(f"{name}_mat")
     baked.use_nodes = True
@@ -643,11 +753,23 @@ def bake_and_export(objs, name: str, out_glb: str, out_png: str, size=1024, samp
     nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.9
     bsdf.inputs["Metallic"].default_value = 0.0
-    if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.15
+    if pbr:
+        t = nt.nodes.new("ShaderNodeTexImage")
+        t.image = orm
+        sep = nt.nodes.new("ShaderNodeSeparateColor")
+        nt.links.new(t.outputs["Color"], sep.inputs["Color"])
+        nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
+        nt.links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
+        t = nt.nodes.new("ShaderNodeTexImage")
+        t.image = nrm
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nt.links.new(t.outputs["Color"], nm.inputs["Color"])
+        nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
     for o in objs:
         o.data.materials.clear()
         o.data.materials.append(baked)
+        for p in o.data.polygons:
+            p.material_index = 0
 
     _select_only(objs)
     bpy.ops.export_scene.gltf(
@@ -657,6 +779,7 @@ def bake_and_export(objs, name: str, out_glb: str, out_png: str, size=1024, samp
         export_yup=True,
         export_apply=True,
         export_image_format="WEBP",
+        export_image_quality=72,
         export_texcoords=True,
         export_normals=True,
         export_animations=False,
@@ -750,9 +873,9 @@ def mat_grass(key="grass"):
     fine = nt.nodes.new("ShaderNodeTexNoise")
     fine.inputs["Scale"].default_value = 40
     nt.links.new(co, fine.inputs["Vector"])
-    g = _ramp(nt, n.outputs["Fac"], [(0.3, "#3b6e22"), (0.5, "#5a9432"), (0.7, "#7cb043")])
+    g = _ramp(nt, n.outputs["Fac"], [(0.28, "#1e2f16"), (0.48, "#33491f"), (0.62, "#475a28"), (0.76, "#5c5a2c")])
     g = _mix(nt, g, _maprange(nt, fine.outputs["Fac"], 0.3, 0.7, 0.85, 1.1), 1.0, "MULTIPLY")
-    dirt = _ramp(nt, fine.outputs["Fac"], [(0.3, "#4a3422"), (0.7, "#6e5036")])
+    dirt = _ramp(nt, fine.outputs["Fac"], [(0.3, "#2c2018"), (0.7, "#4a3626")])
     geo = nt.nodes.new("ShaderNodeNewGeometry")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(geo.outputs["Normal"], sep.inputs["Vector"])
@@ -778,9 +901,10 @@ def mat_cliff(key="cliff", z_top=-0.5, z_bottom=-6.0):
     n.inputs["Scale"].default_value = 2.5
     n.inputs["Detail"].default_value = 5
     nt.links.new(co, n.inputs["Vector"])
-    strata = _ramp(nt, wave.outputs["Fac"], [(0.0, "#7a6656"), (0.45, "#8e735c"), (0.75, "#a07e5e"), (1.0, "#84705e")])
-    strata = _mix(nt, strata, _maprange(nt, n.outputs["Fac"], 0.3, 0.7, 0.75, 1.2), 1.0, "MULTIPLY")
-    dirt = _ramp(nt, n.outputs["Fac"], [(0.3, "#6e4a2e"), (0.7, "#8e6440")])
+    strata = _ramp(nt, wave.outputs["Fac"], [(0.0, "#3a363c"), (0.4, "#57504f"), (0.72, "#6e6054"), (1.0, "#46424a")])
+    strata = _mix(nt, strata, hex_rgb("#4e4a4e"), 0.5)
+    strata = _mix(nt, strata, _maprange(nt, n.outputs["Fac"], 0.3, 0.7, 0.62, 1.3), 1.0, "MULTIPLY")
+    dirt = _ramp(nt, n.outputs["Fac"], [(0.3, "#38281d"), (0.7, "#563e2b")])
     h = _height_mix(nt, z_top - 0.9, z_top - 0.3)
     c = _mix(nt, strata, dirt, h)
     # más oscuro hacia la punta de abajo

@@ -1,33 +1,45 @@
-import { Suspense, useEffect, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { PerformanceMonitor, Preload } from '@react-three/drei';
-import { EffectComposer, Bloom, HueSaturation, Vignette } from '@react-three/postprocessing';
+import { Suspense, useState } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
+import { PerformanceMonitor } from '@react-three/drei';
+import { Bloom, EffectComposer, HueSaturation, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
 import { useSceneStore } from '@/store/useSceneStore';
 import { CameraRig } from './camera/CameraRig';
 import { LoadProgress } from './LoadProgress';
 import { Lights } from './Lights';
 import { Room } from './Room';
-
-/** Se monta cuando TODO lo que está en Suspense (GLB, texturas) ha cargado. */
-function SceneReady() {
-  const setSceneReady = useSceneStore((s) => s.setSceneReady);
-  useEffect(() => setSceneReady(), [setSceneReady]);
-  return null;
-}
+import { ParticleViewport } from './props/Particles';
+import { ShaderClock } from './shaders/time';
+import { Warmup, lowerQuality } from './Warmup';
 
 const isTouch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 /** Techo de DPR: retina en móvil cuesta 4-9× píxeles; 1.5 es buen compromiso. */
 const MAX_DPR = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio : 1, 1.5); // PC y móvil: por encima de 1.5× apenas se nota y cuesta mucho
 
+/** Si el equipo no llega a 50 fps: menos resolución y, preparado en segundo plano, calidad baja. */
+function Quality({ setDpr }: { setDpr: (dpr: number) => void }) {
+  const get = useThree((s) => s.get);
+  return (
+    <PerformanceMonitor
+      onDecline={() => {
+        setDpr(1);
+        const { gl, scene, camera } = get();
+        void lowerQuality(gl, scene, camera);
+      }}
+      onIncline={() => setDpr(MAX_DPR)}
+    />
+  );
+}
+
 export function Experience() {
   const quality = useSceneStore((s) => s.quality);
-  const setQuality = useSceneStore((s) => s.setQuality);
   const goTo = useSceneStore((s) => s.goTo);
   const [dpr, setDpr] = useState(MAX_DPR);
 
   return (
     <Canvas
-      shadows="soft"
+      // PCF: "soft" ya no existe en three y obligaba a recompilar todos los materiales al primer render
+      shadows="percentage"
       dpr={dpr}
       gl={{ antialias: true, powerPreference: 'high-performance', stencil: false }}
       camera={{ fov: 46, near: 0.1, far: 160, position: [24, 20, 28] }}
@@ -40,33 +52,30 @@ export function Experience() {
         if (e.button === 0 && useSceneStore.getState().view !== 'overview') goTo('overview');
       }}
     >
-      <color attach="background" args={['#120d2a']} />
-      <fog attach="fog" args={['#1d1640', 28, 70]} />
+      <color attach="background" args={['#0a0f24']} />
+      <fog attach="fog" args={['#121a3c', 30, 78]} />
 
-      <PerformanceMonitor
-        onDecline={() => {
-          setDpr(1);
-          setQuality('low');
-        }}
-        onIncline={() => setDpr(MAX_DPR)}
-      />
+      <Quality setDpr={setDpr} />
 
+      <ShaderClock />
+      <ParticleViewport />
       <LoadProgress />
       <CameraRig />
-      <Lights />
-
       <Suspense fallback={null}>
-        <Room />
-        <Preload all />
-        <SceneReady />
+        {/* se monta cuando TODO (GLB, texturas) ha cargado; Warmup compila y avisa a la UI */}
+        <Warmup>
+          <Lights />
+          <Room />
+        </Warmup>
       </Suspense>
 
       {quality === 'high' && (
         <EffectComposer multisampling={isTouch ? 0 : 2}>
-          <Bloom mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.2} intensity={0.85} radius={0.72} />
-          {/* WoW es muy saturado: ACES apaga el color, lo recuperamos un poco */}
-          <HueSaturation saturation={0.18} />
-          <Vignette offset={0.3} darkness={0.6} />
+          <Bloom mipmapBlur luminanceThreshold={0.95} luminanceSmoothing={0.3} intensity={0.7} radius={0.7} />
+          {/* EffectComposer desactiva el tone mapping del renderer: sin este paso los rojos y naranjas se queman */}
+          <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+          <HueSaturation saturation={0.08} />
+          <Vignette offset={0.28} darkness={0.62} />
         </EffectComposer>
       )}
     </Canvas>

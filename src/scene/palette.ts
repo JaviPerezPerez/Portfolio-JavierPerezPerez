@@ -1,26 +1,24 @@
-/** Paleta de la escena. Valores >1 en colores "glow" → bloom (toneMapped=false). */
+/** Paleta de la escena: noche índigo y plata frente a ámbar de brasas. Ébano, bermellón viejo, teja carbón y bronce. */
 export const C = {
-  woodDark: '#2e1d13',
-  wood: '#4a2f1d',
-  woodLight: '#6b4428',
-  stone: '#2a2530',
-  stoneDark: '#1c1922',
-  iron: '#2b2b30',
-  leather: '#3d1616',
-  parchment: '#d8c49a',
-  cloth: '#5a1622',
-  gold: '#b08a3e',
-  black: '#0d0d12',
-  screen: '#061219',
+  wood: '#4e3020',
+  iron: '#2e2c33',
+  bronze: '#8a6634',
+  cord: '#5a1c1c',
+  wax: '#c9b58c',
+  /** noche: cenit, banda de bruma y abismo bajo la isla */
+  nightTop: '#070a1c',
+  nightMid: '#16204a',
+  nightLow: '#080b1a',
+  moon: '#b9c8ff',
+  ember: '#ff9a4a',
 } as const;
 
-/** Colores HDR (multiplicados) para elementos emisivos. */
+/** Colores HDR (multiplicados) para lo que emite luz. Por encima de 1 entran en el bloom: usar con moderación. */
 export const GLOW = {
-  flame: [4, 1.7, 0.45],
-  arcane: [0.4, 2.6, 2.4],
-  rune: [1.6, 0.9, 3.2],
-  gold: [3, 2, 0.6],
-  amber: [3.5, 1.6, 0.2],
+  arcane: [0.35, 1.5, 1.45],
+  rune: [0.75, 0.62, 1.9],
+  gold: [2.2, 1.35, 0.42],
+  amber: [2.2, 1.05, 0.2],
 } satisfies Record<string, [number, number, number]>;
 
 /** PRNG determinista para colocar decoración sin que cambie en cada render. */
@@ -35,6 +33,6 @@ export function seeded(seed: number) {
 /**
  * Para decoración que NO debe capturar clics (partículas, halos…).
  * Ojo: los Points de three tienen un umbral de raycast de 1 m por defecto,
- * así que unas Sparkles delante de un objeto se "comen" su clic.
+ * así que unas partículas delante de un objeto se "comen" su clic.
  */
 export const noRaycast = () => null;
