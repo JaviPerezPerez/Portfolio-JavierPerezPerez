@@ -1,3 +1,15 @@
+# Seguridad. Si la web carga algo de otro dominio, hay que permitirlo en Content-Security-Policy.
+# 'wasm-unsafe-eval' y blob: los necesita el decodificador Draco de los modelos 3D.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=31536000
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Cross-Origin-Opener-Policy: same-origin
+  Permissions-Policy: accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), usb=()
+  ! Access-Control-Allow-Origin
+
 # JS y CSS llevan un hash en el nombre: si cambian, cambia la URL
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
