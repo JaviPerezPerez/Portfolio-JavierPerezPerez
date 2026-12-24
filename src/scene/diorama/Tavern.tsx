@@ -38,7 +38,7 @@ export function Rug({ position, radius = 1.9 }: { position: V3; radius?: number 
   return (
     <mesh position={position} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
       <circleGeometry args={[radius, 40]} />
-      <meshStandardMaterial map={tex} roughness={1} side={DoubleSide} polygonOffset polygonOffsetFactor={-1} />
+      <meshStandardMaterial map={tex} bumpMap={tex} bumpScale={1.5} roughness={0.95} envMapIntensity={0.3} side={DoubleSide} polygonOffset polygonOffsetFactor={-1} />
     </mesh>
   );
 }
