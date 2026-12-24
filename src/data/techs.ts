@@ -20,6 +20,8 @@ export const TECHS = {
   css: { label: 'CSS3', category: 'frontend', tier: 'solid', showInSkills: true },
   bootstrap: { label: 'Bootstrap', category: 'frontend', tier: 'familiar', showInSkills: true },
   threejs: { label: 'Three.js', category: 'frontend', tier: 'solid' },
+  gsap: { label: 'GSAP', category: 'frontend', tier: 'familiar' },
+  framermotion: { label: 'Framer Motion', category: 'frontend', tier: 'familiar' },
   blender: { label: 'Blender', category: 'frontend', tier: 'familiar' },
   // Backend
   java: { label: 'Java', category: 'backend', tier: 'main', showInSkills: true },
