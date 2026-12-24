@@ -16,6 +16,76 @@ function gallery(id: string, alts: [string, string][]): ProjectImage[] {
  */
 export const PROJECTS: Project[] = [
   {
+    id: 'cine-3d',
+    featured: true,
+    status: 'completed',
+    context: 'personal',
+    period: { from: '2026-12', to: '2026-12' },
+    title: { es: 'Cine 3D', en: '3D Cinema' },
+    tagline: {
+      es: 'Venta de entradas con vista 3D desde tu butaca',
+      en: 'Ticket sales with a 3D view from your seat',
+    },
+    summary: {
+      es: 'Proyecto demostrativo de venta de entradas: antes de pagar, entras en una reproducción 3D de la sala, eliges butaca y te sientas en ella para ver el tráiler en la pantalla. Incluye cartelera de siete días, entrada con QR, cuentas de socio y un panel para el personal.',
+      en: 'Ticket sales demonstration project: before paying, you walk into a 3D replica of the auditorium, pick a seat and sit in it to watch the trailer on the screen. It includes a seven-day listing, QR tickets, member accounts and a staff dashboard.',
+    },
+    problem: {
+      es: 'Al comprar una entrada se elige la butaca sobre un plano en dos dimensiones: no se sabe cómo se verá la pantalla desde ahí hasta que ya estás sentado.',
+      en: 'When buying a ticket you choose your seat on a flat map: you do not know how the screen will look from there until you are already sitting down.',
+    },
+    solution: {
+      es: 'Una maqueta 3D de cada sala en la que la cámara vuela hasta la butaca elegida, bajan las luces y empieza la proyección. Si gusta la vista, se compra desde ahí mismo.',
+      en: 'A 3D model of each auditorium where the camera flies to the chosen seat, the lights go down and the screening starts. If you like the view, you buy from right there.',
+    },
+    decisions: {
+      es: [
+        { title: 'Salas construidas por código', text: 'Cada sala se genera a partir de sus filas y bloques, sin modelos importados. Así 18 salas distintas comparten las mismas piezas y materiales.' },
+        { title: 'La luz se calcula en los materiales', text: 'La pantalla, los apliques y los LED no usan focos de Three.js. Con esta y otras mejoras, el coste por fotograma de la sala más grande bajó de 3,59 a 1,84 ms.' },
+        { title: 'El tráiler solo existe cuando hace falta', text: 'El reproductor se crea al sentarse, oculto tras una cuenta atrás, porque arrancarlo detiene el navegador un instante y ahí no se nota.' },
+        { title: 'Servidor opcional', text: 'Con FastAPI y SQLite, dos personas no pueden quedarse la misma butaca y los permisos se comprueban en el servidor. Sin él, la demo funciona entera en el navegador.' },
+      ],
+      en: [
+        { title: 'Auditoriums built by code', text: 'Each one is generated from its rows and blocks, with no imported models, so 18 different auditoriums share the same parts and materials.' },
+        { title: 'Lighting is computed in the materials', text: 'The screen, wall lamps and LEDs use no Three.js lights. With this and other improvements, the cost per frame of the largest auditorium dropped from 3.59 to 1.84 ms.' },
+        { title: 'The trailer only exists when needed', text: 'The player is created when you sit down, hidden behind a countdown, because starting it freezes the browser for an instant and there it goes unnoticed.' },
+        { title: 'Optional server', text: 'With FastAPI and SQLite, two people cannot take the same seat and permissions are checked on the server. Without it, the whole demo runs in the browser.' },
+      ],
+    },
+    highlights: {
+      es: [
+        '18 salas en 3D, de 80 a 312 butacas, dibujadas con InstancedMesh.',
+        'Vuelo de cámara hasta la butaca, luces que se apagan y haz de proyector hecho con un sombreador GLSL.',
+        'Entrada con QR y localizador que se descarga en PNG, con tarifas por butaca.',
+        'Panel de personal con gestión de películas y sesiones, y aviso cuando dos pases se solapan en una sala.',
+        'Cuentas de socio y empleado, con contraseñas protegidas con PBKDF2 en el servidor.',
+      ],
+      en: [
+        '18 auditoriums in 3D, from 80 to 312 seats, drawn with InstancedMesh.',
+        'Camera flight to the seat, lights that go down and a projector beam made with a GLSL shader.',
+        'Ticket with QR and booking code, downloadable as a PNG, with a fare for each seat.',
+        'Staff dashboard to manage films and screenings, with a warning when two screenings overlap in the same auditorium.',
+        'Member and staff accounts, with passwords protected with PBKDF2 on the server.',
+      ],
+    },
+    stack: ['react', 'typescript', 'threejs', 'gsap', 'tailwind', 'python', 'fastapi', 'sqlite', 'git'],
+    gallery: gallery('cine-3d', [
+      ['Maqueta 3D de la sala con las butacas, la pantalla y el plano para elegir asiento', '3D model of the auditorium with its seats, screen and seat map'],
+      ['Vista desde la butaca con la cuenta atrás antes del tráiler', 'View from the seat with the countdown before the trailer'],
+      ['Portada con la película destacada y acceso directo a la sala', 'Home page with the featured film and direct access to the auditorium'],
+      ['Cartelera por días con las sesiones de cada película', 'Daily listing with the screenings for each film'],
+      ['Entrada confirmada con código QR y localizador', 'Confirmed ticket with QR code and booking code'],
+      ['Parrilla horaria del panel de personal, con las sesiones de cada sala', 'Staff dashboard timetable with the screenings in each auditorium'],
+      ['Aviso de solape al crear una sesión, con la siguiente hora libre', 'Overlap warning when creating a screening, with a free time suggested'],
+      ['Selección de butaca y entrada en el móvil', 'Seat selection and ticket on mobile'],
+    ]),
+    links: [],
+    note: {
+      es: 'Proyecto demostrativo y no oficial, sin vinculación con Multicines Tenerife. Carteles e imágenes de las películas pertenecen a sus distribuidoras. Código privado.',
+      en: 'Unofficial demonstration project, not affiliated with Multicines Tenerife. Film posters and images belong to their distributors. Private code.',
+    },
+  },
+  {
     id: 'hospital-data',
     featured: true,
     status: 'completed',
@@ -78,8 +148,146 @@ export const PROJECTS: Project[] = [
     ],
   },
   {
-    id: 'portfolio-3d',
+    id: 'shiruka-apparel',
     featured: true,
+    status: 'completed',
+    context: 'personal',
+    period: { from: '2026-12', to: '2026-12' },
+    title: { es: 'ShiruKa Apparel', en: 'ShiruKa Apparel' },
+    tagline: {
+      es: 'Tienda de streetwear donde la ropa cuelga de una burra y se mueve',
+      en: 'Streetwear store where the clothes hang from a rail and move',
+    },
+    summary: {
+      es: 'Escaparate interactivo para una marca de colecciones cortas: las prendas cuelgan de una burra, giran al pasar el cursor y vuelan hasta su ficha con física de muelle. Tiene color, talla, guía de medidas y bolsa, en español e inglés y en modo claro y oscuro.',
+      en: 'Interactive storefront for a brand with small collections: the garments hang from a rail, turn as the cursor passes and fly to their product page with spring physics. It has colour, size, size guide and bag, in Spanish and English and in light and dark mode.',
+    },
+    problem: {
+      es: 'Casi todas las tiendas de ropa usan la misma cuadrícula de fotos con filtros. Funciona, pero no transmite nada de una marca pequeña con estética propia.',
+      en: 'Almost every clothing store uses the same grid of photos with filters. It works, but it says nothing about a small brand with its own look.',
+    },
+    solution: {
+      es: 'La portada es la propia colección, colgada como en una tienda física. Se recorre con el cursor o con el dedo, y cada prenda se amplía y se compra sin cambiar de página.',
+      en: 'The home page is the collection itself, hanging as in a physical store. You browse it with the cursor or your finger, and each garment is enlarged and bought without changing page.',
+    },
+    decisions: {
+      es: [
+        { title: 'Sensación de volumen sin 3D', text: 'Dos fotos, de lado y de frente, se cruzan mientras rotan. Parece que la prenda gira y no hace falta ni un modelo ni un motor 3D.' },
+        { title: 'Un péndulo que se empuja', text: 'Cada gesto suma velocidad al balanceo en vez de reiniciar la animación, así los movimientos se encadenan sin cortes.' },
+        { title: 'La misma prenda viaja', text: 'La imagen de la burra y la de la ficha comparten identidad en Framer Motion: la prenda vuela de un sitio al otro y vuelve a su hueco.' },
+        { title: 'Fondos recortados con un script', text: 'Python (rembg y Pillow) quita el fondo de las fotos y las alinea bajo su percha. Hubo que cambiar de modelo porque el primero borraba la camiseta blanca.' },
+      ],
+      en: [
+        { title: 'A sense of volume without 3D', text: 'Two photos, side and front, cross over as they rotate. The garment seems to turn, with no model or 3D engine needed.' },
+        { title: 'A pendulum you push', text: 'Each gesture adds speed to the swing instead of restarting the animation, so movements chain together without cuts.' },
+        { title: 'The same garment travels', text: 'The image on the rail and the one on the product page share an identity in Framer Motion: the garment flies from one place to the other and back to its spot.' },
+        { title: 'Backgrounds removed by a script', text: 'Python (rembg and Pillow) removes the background from the photos and aligns them under their hanger. The model had to be changed because the first one erased the white T-shirt.' },
+      ],
+    },
+    highlights: {
+      es: [
+        'Balanceo, giro y vuelo de las prendas con muelles calibrados en Framer Motion.',
+        'Ficha con cambio de color en vivo, guía de tallas y navegación entre prendas, también con el teclado.',
+        'Bolsa que se conserva entre visitas y se valida contra el catálogo al cargar.',
+        'Traducciones comprobadas por TypeScript y respeto a la preferencia de reducir movimiento.',
+      ],
+      en: [
+        'Swinging, turning and flying garments with springs tuned in Framer Motion.',
+        'Product page with live colour change, size guide and navigation between garments, also by keyboard.',
+        'Bag that is kept between visits and checked against the catalogue on load.',
+        'Translations checked by TypeScript and respect for the reduced-motion preference.',
+      ],
+    },
+    stack: ['react', 'typescript', 'framermotion', 'tailwind', 'vite', 'python', 'git'],
+    gallery: gallery('shiruka-apparel', [
+      ['La burra en modo oscuro, con la chaqueta girada de frente', 'The rail in dark mode, with the hoodie turned to the front'],
+      ['La colección colgada en la burra, en modo claro', 'The collection hanging on the rail, in light mode'],
+      ['Una camiseta gira al pasar el cursor y las vecinas le abren hueco', 'A T-shirt turns as the cursor passes and its neighbours make room'],
+      ['Ficha de producto con color, talla y detalles', 'Product page with colour, size and details'],
+      ['La misma ficha tras cambiar a color negro', 'The same page after switching to black'],
+      ['Guía de tallas con la talla elegida resaltada', 'Size guide with the chosen size highlighted'],
+      ['Ficha de la chaqueta en inglés y modo oscuro', 'Hoodie page in English and dark mode'],
+      ['Bolsa lateral con cantidades y subtotal', 'Side bag with quantities and subtotal'],
+      ['La burra y la ficha de producto en el móvil', 'The rail and the product page on mobile'],
+    ]),
+    links: [],
+    note: {
+      es: 'Demo sin publicar y con código privado: el pago es simulado, y los precios y medidas son de ejemplo.',
+      en: 'Unpublished demo with private code: checkout is simulated, and prices and measurements are examples.',
+    },
+  },
+  {
+    id: 'fusion-burger',
+    featured: true,
+    status: 'completed',
+    context: 'personal',
+    period: { from: '2026-12', to: '2026-12' },
+    title: { es: 'Fusion Burger', en: 'Fusion Burger' },
+    tagline: {
+      es: 'Propuesta de rediseño: la hamburguesa se monta al bajar por la página',
+      en: 'Redesign proposal: the burger is built as you scroll down',
+    },
+    summary: {
+      es: 'Prototipo funcional para renovar la web de una hamburguesería de Tenerife. La portada monta la hamburguesa capa a capa con el scroll, y debajo están la carta con buscador y filtros, el menú de mediodía y los tres locales, todo en español e inglés.',
+      en: 'Working prototype to renew the website of a burger restaurant in Tenerife. The home page builds the burger layer by layer as you scroll, followed by the menu with search and filters, the lunch deal and the three locations, all in Spanish and English.',
+    },
+    problem: {
+      es: 'En el móvil, una carta larga sin buscador cuesta de recorrer, y quien quiere ir necesita encontrar enseguida la dirección, el horario y el teléfono.',
+      en: 'On mobile, a long menu with no search is hard to get through, and anyone who wants to visit needs to find the address, opening hours and phone number right away.',
+    },
+    solution: {
+      es: 'Una portada que enseña cada ingrediente antes de leer nada, una carta que se filtra en segundos y cada local con su horario, cómo llegar y llamada directa.',
+      en: 'A home page that shows every ingredient before you read a word, a menu you can filter in seconds and each location with its hours, directions and direct call.',
+    },
+    decisions: {
+      es: [
+        { title: 'De 3D a fotos por capas', text: 'La primera versión usaba una hamburguesa en Three.js que parecía de videojuego. Se cambió por capas recortadas de fotos: se ve más real y pesa menos.' },
+        { title: 'La posición depende solo del scroll', text: 'Cada capa se coloca según un número entre 0 y 1, sin recordar de dónde viene. Por eso subir y bajar muestran exactamente la misma imagen.' },
+        { title: 'Un solo sitio para cada precio', text: 'La carta, la portada y los datos para Google salen del mismo archivo, así que un cambio se hace una vez.' },
+        { title: 'Lo dudoso se avisa', text: 'La información sin gluten pendiente de confirmar muestra un aviso visible en lugar de darse por buena.' },
+      ],
+      en: [
+        { title: 'From 3D to layered photos', text: 'The first version used a Three.js burger that looked like a video game. It was replaced with layers cut out from photos: more realistic and lighter.' },
+        { title: 'Position depends only on scroll', text: 'Each layer is placed from a number between 0 and 1, without remembering where it came from, so scrolling up and down shows exactly the same image.' },
+        { title: 'A single place for every price', text: 'The menu, the home page and the data for Google come from the same file, so a change is made once.' },
+        { title: 'Unconfirmed details are flagged', text: 'Gluten-free information still to be confirmed shows a visible warning instead of being taken for granted.' },
+      ],
+    },
+    highlights: {
+      es: [
+        'Animación con GSAP ScrollTrigger para tres hamburguesas, con 23 capas recortadas de fotos mediante un script de Python.',
+        'Carta completa con buscador por plato o ingrediente y filtros, incluidos los platos sin gluten.',
+        'Descarga inicial de 1,3 MB en escritorio, frente a los 6,7 MB de la web actual, medida en local.',
+        'Pruebas automáticas con Playwright y axe, sin fallos de accesibilidad WCAG AA detectados.',
+      ],
+      en: [
+        'GSAP ScrollTrigger animation for three burgers, with 23 layers cut out from photos by a Python script.',
+        'Full menu with search by dish or ingredient and filters, including gluten-free dishes.',
+        'Initial desktop download of 1.3 MB, compared with 6.7 MB for the current website, measured locally.',
+        'Automated tests with Playwright and axe, with no WCAG AA accessibility failures detected.',
+      ],
+    },
+    stack: ['react', 'typescript', 'gsap', 'tailwind', 'vite', 'python', 'git'],
+    gallery: gallery('fusion-burger', [
+      ['Portada con la hamburguesa desmontada por capas', 'Home page with the burger separated into layers'],
+      ['El scroll acerca las capas y explica cada ingrediente', 'Scrolling brings the layers together and explains each ingredient'],
+      ['La Chicharrona ya montada, con precio y accesos a la carta y los locales', 'La Chicharrona fully built, with its price and links to the menu and locations'],
+      ['La Cecina, otra de las tres hamburguesas de la portada', 'La Cecina, another of the three burgers on the home page'],
+      ['Sección de hamburguesas premiadas', 'Award-winning burgers section'],
+      ['Carta con buscador, categorías y filtros', 'Menu with search, categories and filters'],
+      ['Carta filtrada por platos sin gluten', 'Menu filtered by gluten-free dishes'],
+      ['Los tres locales con horario, cómo llegar y llamada', 'The three locations with hours, directions and call button'],
+      ['La portada en inglés', 'The home page in English'],
+      ['La portada y la carta en el móvil', 'The home page and the menu on mobile'],
+    ]),
+    links: [],
+    note: {
+      es: 'Propuesta por iniciativa propia, sin publicar y no oficial. La marca y las fotos de la carta pertenecen a Fusion Burger; las de la portada son imágenes de muestra. Código privado.',
+      en: 'Self-initiated, unpublished and unofficial proposal. The brand and menu photos belong to Fusion Burger; the home page ones are sample images. Private code.',
+    },
+  },
+  {
+    id: 'portfolio-3d',
     status: 'completed',
     context: 'personal',
     period: { from: '2026-12', to: '2026-12' },
@@ -147,7 +355,6 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'monetra',
-    featured: true,
     status: 'completed',
     context: 'personal',
     period: { from: '2026-12', to: '2026-12' },
@@ -304,7 +511,6 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'web-rutas',
-    featured: true,
     status: 'completed',
     context: 'professional',
     organization: 'Atlantis Technology',
@@ -524,7 +730,7 @@ export const PROJECTS: Project[] = [
   },
 ];
 
-/** Destacados primero, «Próximamente» al final y, dentro de cada grupo, por fecha de inicio descendente. */
+/** Destacados primero (en la misma fecha manda el orden de PROJECTS), «Próximamente» al final y, dentro de cada grupo, por fecha de inicio descendente. */
 export const sortedProjects = [...PROJECTS].sort(
   (a, b) =>
     Number(!!b.featured) - Number(!!a.featured) ||
