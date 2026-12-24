@@ -21,7 +21,7 @@ sys.path.insert(0, HERE)
 
 from lib import core  # noqa: E402
 
-ASSETS = ["barrel", "raven", "desk", "lectern", "questboard", "tavern_floor", "tavern_walls", "tavern_trim", "island_top", "island_cliff", "tree_pine", "tree_blossom", "stone_lantern", "signpost", "table_set", "bookshelf", "weapon_rack", "panda_keg", "sill_props"]
+ASSETS = ["barrel", "raven", "desk", "lectern", "questboard", "tavern_floor", "tavern_walls", "tavern_trim", "island_top", "island_cliff", "tree_pine", "tree_blossom", "stone_lantern", "signpost", "table_set", "bookshelf", "panda_keg", "sill_props"]
 
 
 # Solo color (mate, material Lambert en la web): vegetación, tierra y piezas lejanas. Igual que MATTE en useBaked.ts
