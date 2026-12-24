@@ -1,12 +1,13 @@
 import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { Box3, BufferGeometry, DoubleSide, Matrix4, Mesh, MeshStandardMaterial, Vector3, type Group } from 'three';
+import { Box3, BufferGeometry, Color, Matrix4, Mesh, ShaderMaterial, Vector3, type Group } from 'three';
+import { MOON_LIGHT } from '../shaders/rim';
 import { LEG_RINGS } from './config';
 import type { DragonState, Ring } from './Dragon';
 
 /**
- * Nubes orientales del dragón (public/models/nube.glb, cargado UNA vez y clonado).
+ * Nubes de vaho del dragón (public/models/nube.glb, cargado UNA vez y clonado).
  *
  *  - Una nube fija bajo cada pata, con la espiral gruesa hacia delante y la cola fina atrás.
  *  - Estela: un pool de TRAIL clones que nacen bajo las patas mientras vuela, se quedan
@@ -20,9 +21,9 @@ const BASE = `${import.meta.env.BASE_URL}models/`;
 const DRACO = `${import.meta.env.BASE_URL}draco/`;
 
 /** Largo de la nube de cada pata (unidades del mundo). */
-const FOOT_SIZE = 1.05;
-/** Cuánto por debajo del anclaje de la pata va la nube (largo de la pata ≈ 0.3). */
-const FOOT_DROP = 0.3;
+const FOOT_SIZE = 1.7;
+/** Cuánto por debajo del anclaje de la pata va la nube (largo de la pata ≈ 0.7). */
+const FOOT_DROP = 0.6;
 const TRAIL = 15;
 const LIFE = 2;
 /** Segundos entre nubes de la estela (rota entre las cuatro patas). */
@@ -81,14 +82,27 @@ export function DragonClouds({ state }: { state: RefObject<DragonState> }) {
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
 
-    // Blanco luminoso con un toque azulado que la hace brillar de noche
-    const mat = new MeshStandardMaterial({
-      color: '#f6f9ff',
-      emissive: '#d4e4ff',
-      emissiveIntensity: 0.5,
-      roughness: 0.85,
-      metalness: 0,
-      side: DoubleSide,
+    // Vaho de luna: opaco donde la nube es "gruesa" y transparente hacia el borde
+    const mat = new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { uLit: { value: new Color('#a9bfff') }, uShade: { value: new Color('#2c3a78') }, uMoon: { value: MOON_LIGHT.clone().normalize() } },
+      vertexShader: /* glsl */ `
+        varying vec3 vN, vV, vW;
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.);
+          vN = normalMatrix * normal; vV = -mv.xyz; vW = mat3(modelMatrix) * normal;
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uLit, uShade, uMoon; varying vec3 vN, vV, vW;
+        void main() {
+          float facing = abs(dot(normalize(vN), normalize(vV)));
+          float lit = dot(normalize(vW), uMoon) * .5 + .5;
+          gl_FragColor = vec4(mix(uShade, uLit, lit * lit), pow(min(facing, 1.), 1.7) * .42);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
     });
 
     const mk = () => {
@@ -126,7 +140,10 @@ export function DragonClouds({ state }: { state: RefObject<DragonState> }) {
       res.puffs.forEach((p) => t.remove(p.mesh));
     };
   }, [res]);
-  useLayoutEffect(() => () => res.mat.dispose(), [res]);
+  useLayoutEffect(() => () => {
+    res.mat.dispose();
+    res.geo.dispose();
+  }, [res]);
 
   const spawn = (pos: Vector3, quat: Mesh['quaternion'], size: number, spin = 0) => {
     const r = run.current;
