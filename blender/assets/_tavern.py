@@ -14,7 +14,7 @@ STONE_H = 1.5  # zócalo de piedra
 LEN = H * 2 + T  # largo de cada muro
 
 
-def stone_course(name, x0, x1, y0, y1, z, depth, mat, seed, row_h=0.3, min_l=0.42, max_l=0.8, gap=0.025, skip=None):
+def stone_course(name, x0, x1, y0, y1, z, depth, mat, seed, row_h=0.3, min_l=0.42, max_l=0.8, gap=0.025, skip=None, bulge=0.03):
     """
     Hilada de sillares tallados a mano en el plano XY (frente a +Z) entre x0..x1 e y0..y1.
     `skip(x, y)` → True para dejar hueco (p. ej. la boca de la chimenea).
@@ -34,7 +34,7 @@ def stone_course(name, x0, x1, y0, y1, z, depth, mat, seed, row_h=0.3, min_l=0.4
                 out.append(
                     box(
                         f"{name}{len(out)}",
-                        (b - a - gap, rh - gap, depth + rnd.uniform(-0.03, 0.03)),
+                        (b - a - gap, rh - gap, depth + rnd.uniform(-bulge, bulge)),
                         loc=(cx, y, z + rnd.uniform(-0.015, 0.015)),
                         mat=mat,
                         bev=0.035,

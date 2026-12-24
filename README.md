@@ -27,12 +27,16 @@ src/
 │  ├─ camera/CameraRig.tsx Único dueño de la cámara (GSAP sobre un rig virtual)
 │  ├─ Interactive.tsx      Envoltorio clicable (hover, marcador de misión, etiqueta)
 │  ├─ HoverLight.tsx       Una sola luz de realce compartida
-│  ├─ painted/textures.ts  Texturas "pintadas a mano" procedurales (madera, piedra, tejas,
-│  │                       adoquines, laca pandaren, vidrieras, estandartes, pergaminos)
-│  ├─ diorama/             Isla flotante, exterior (árboles, faroles, poste de señales),
-│  │                       edificio (taberna tudor + remates pandaren) y mobiliario
+│  ├─ Warmup.tsx           Compila shaders en paralelo y sube texturas antes de mostrar la escena
+│  ├─ painted/             Texturas procedurales en canvas: textures.ts (tela, papel, carteles),
+│  │                       screen.ts (terminal y runas) y parchments.ts (grimorio y tablón)
+│  ├─ shaders/             Reloj único (time.tsx), ruido GLSL (noise.ts) y contraluz de luna (rim.ts)
+│  ├─ sky/Sky.tsx          Cielo nocturno: nebulosa, estrellas, luna con halo y mar de nubes
+│  ├─ diorama/             Isla flotante, hierba y árboles instanciados, poste de señales,
+│  │                       edificio oriental de ébano y teja carbón, ventana-luna y mobiliario
+│  ├─ dragon/              Dragón: ruta y medidas (config.ts), geometría (anatomy.ts), nubes
 │  ├─ objects/             Objetos interactivos: escritorio, grimorio, tablón, cuervo
-│  └─ props/Flames.tsx     Velas y antorchas con parpadeo
+│  └─ props/               Llamas y velas, partículas (ascuas, polvo, humo), haz de luz, emblemas
 └─ ui/                     HUD, panel responsive, pantalla de carga, secciones
 ```
 
@@ -71,10 +75,12 @@ Los modelos de `public/models/*.glb` se generan con Python dentro de Blender, si
 
 - `blender/lib/core.py`: primitivas (cajas biseladas, tornos, láminas curvadas…) en coordenadas de three.js,
   materiales "pintados" (veta de madera, piedra, pergamino) y el horneado: luz cenital + oclusión ambiental +
-  brillo de aristas se hornean en una textura única por modelo, que se exporta en WebP dentro del `.glb`.
+  brillo de aristas se hornean en una textura de color por modelo y, salvo en las piezas de `MATTE`
+  (vegetación, tierra), también mapas de rugosidad/metal y de normales. Se exportan en WebP dentro del `.glb`.
 - `blender/assets/<nombre>.py`: un modelo por archivo, con `build()` → `(objetos, tamaño_textura)`.
 - `blender/out/`: textura horneada y render de revisión de cada modelo (no se sube al repositorio).
-- En React, `useBaked('<nombre>')` (src/scene/models/useBaked.ts) los carga; lo que brilla o se mueve
+- En React, `useBaked('<nombre>')` (src/scene/models/useBaked.ts) los carga con material
+  Standard en calidad alta y Lambert en `?fx=low`; lo que brilla o se mueve
   (pantalla, runas, velas, ojos del cuervo) sigue en el componente para poder animarlo.
 
 Para añadir uno: crear `blender/assets/<nombre>.py`, añadirlo a `ASSETS` en `build.py` y a `MODELS` en `useBaked.ts`.

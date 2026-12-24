@@ -1,17 +1,17 @@
 """
 Cima de la isla (coordenadas del mundo): césped con canto de tierra, camino de
-adoquines, escalones, rocas, matas de hierba y flores.
+adoquines, escalones y rocas.
 """
 import math
 import random
 
-from lib.core import blades, box, catmull, group, mat_blade, mat_flat, mat_grass, mat_rock, mesh_from, orient, palette, rock
+from lib.core import box, catmull, group, mat_flat, mat_grass, mat_rock, mesh_from, orient, palette, rock
 
 from assets._island import PATH, TOP, radius, scatter
 
 
 def top_mesh(mat):
-    seg, rings = 56, 9
+    seg, rings = 72, 12
     verts, faces = [(0.0, TOP, 0.0)], []
     rnd = random.Random(3)
     # anillos interiores (ligeras ondulaciones fuera de la casa)
@@ -22,7 +22,7 @@ def top_mesh(mat):
             r = radius(a) * f * 0.97
             x, z = math.cos(a) * r, math.sin(a) * r
             house = abs(x) < 5 and abs(z) < 5
-            y = TOP + (0 if house or k == rings else rnd.uniform(-0.03, 0.04))
+            y = TOP + (0 if house or k == rings else rnd.uniform(-0.04, 0.05))
             verts.append((x, y, z))
     # canto redondeado de tierra
     for dr, dy in ((1.0, -0.06), (1.03, -0.22), (1.02, -0.42), (0.99, -0.62)):
@@ -44,8 +44,8 @@ def top_mesh(mat):
 def build():
     m = palette()
     grass = mat_grass()
-    cobble = mat_rock("#8e867c", moss=False, key="cobble")
-    dirt = mat_flat("#5a4230", 0.25, key="dirt", edge=0.0, scale=4)
+    cobble = mat_rock("#5c5a62", moss=True, key="cobble")
+    dirt = mat_flat("#2e2219", 0.3, key="dirt", edge=0.0, scale=4)
     parts = [top_mesh(grass)]
 
     # ── camino: franja de tierra + adoquines redondeados ──
@@ -82,37 +82,8 @@ def build():
             parts.append(box(f"step{i}{j}", (x1 - x0 - 0.03, 0.2, 0.4), loc=((x0 + x1) / 2, y, z), mat=m["rock"], bev=0.04, jit=0.015, seed=70 + i * 3 + j))
 
     # ── rocas sueltas ──
-    for k, (x, z, r_) in enumerate(scatter(99, 16)):
+    for k, (x, z, r_) in enumerate(scatter(99, 22)):
         s = r_.uniform(0.18, 0.42)
         parts.append(rock(f"rock{k}", s, loc=(x, TOP + s * 0.2, z), scale=(1.3, 0.7, 1.0), mat=m["rock"], seed=200 + k, jit=0.25))
-        # matita al pie de cada roca
-    # ── matas de hierba y flores (una sola malla de briznas) ──
-    items = []
-    for x, z, r_ in scatter(7, 170, margin=1.1):
-        s = r_.uniform(0.6, 1.4)
-        for b in range(7):
-            ay = r_.uniform(0, 6.28)
-            d = r_.uniform(0, 0.12) * s
-            items.append(((x + math.cos(ay) * d, TOP - 0.02, z + math.sin(ay) * d), r_.uniform(0.25, 0.5) * s, 0.035 * s, ay, r_.uniform(0.15, 0.45)))
-    # matas pegadas a la casa y a las rocas: rompen las líneas rectas
-    rnd = random.Random(21)
-    for _ in range(70):
-        side = rnd.choice(((1, 0), (0, 1)))
-        t = rnd.uniform(-4.4, 4.6)
-        x, z = (4.62, t) if side == (1, 0) else (t, 4.62)
-        if 0.2 < x < 2.2 and z > 4:  # escalones
-            continue
-        for b in range(5):
-            ay = rnd.uniform(0, 6.28)
-            items.append(((x + rnd.uniform(-0.12, 0.12), TOP - 0.02, z + rnd.uniform(-0.12, 0.12)), rnd.uniform(0.2, 0.4), 0.03, ay, rnd.uniform(0.2, 0.5)))
-    parts.append(blades("tufts", items, mat_blade(z0=TOP - 0.02, z1=TOP + 0.5)))
-
-    petals = [mat_flat(c, 0.1, key=f"petal{c}", edge=0.2) for c in ("#f2a7c8", "#ffd86b", "#c9a3ff", "#f4f0e8")]
-    stems = []
-    for k, (x, z, r_) in enumerate(scatter(55, 70, margin=1.0)):
-        h = r_.uniform(0.16, 0.28)
-        stems.append(((x, TOP - 0.01, z), h, 0.012, r_.uniform(0, 6.28), 0.1))
-        parts.append(rock(f"fl{k}", 0.055, loc=(x, TOP + h, z), scale=(1, 0.6, 1), mat=petals[k % 4], seed=k, subdiv=1, jit=0.25))
-    parts.append(blades("stems", stems, mat_blade("#3a6a20", "#5a9432", TOP, TOP + 0.3, key="stem")))
-
+    # La hierba y las flores son instancias con viento: src/scene/diorama/Grass.tsx
     return [group(parts, "IslandTop")], 2048

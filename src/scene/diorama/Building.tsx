@@ -1,12 +1,15 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Sparkles } from '@react-three/drei';
-import { AdditiveBlending, DoubleSide, type Group, type Mesh, type PointLight } from 'three';
+import { DoubleSide, LatheGeometry, Vector2, type Group, type Mesh, type PointLight } from 'three';
 import { ROOM } from '../layout';
-import { GLOW, noRaycast } from '../palette';
-import { banner, leadedGlass } from '../painted/textures';
+import { banner, lanternPaper } from '../painted/textures';
 import { useBaked } from '../models/useBaked';
 import { AllianceCrest, HordeCrest } from '../props/FactionCrest';
+import { Flame } from '../props/Flames';
+import { LightShaft } from '../props/LightShaft';
+import { Motes, Smoke } from '../props/Particles';
+import { uTime } from '../shaders/time';
+import { MoonGlass } from './MoonGlass';
 
 const H = ROOM.half;
 
@@ -15,50 +18,19 @@ type V3 = [number, number, number];
 /* ───────────── Chimenea con fuego ───────────── */
 
 function Fire() {
-  const flames = useRef<Group>(null);
   const light = useRef<PointLight>(null);
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    flames.current?.children.forEach((c, i) => {
-      const m = c as Mesh;
-      const f = 0.8 + Math.sin(t * (7 + i * 1.7) + i) * 0.15 + Math.sin(t * 17.3 + i * 3) * 0.08;
-      m.scale.set(1, f, 1);
-    });
-    if (light.current) light.current.intensity = 14 * (0.85 + Math.sin(t * 8.1) * 0.08 + Math.sin(t * 21.7) * 0.06);
+  useFrame(() => {
+    const t = uTime.value;
+    if (light.current) light.current.intensity = 17 * (0.86 + Math.sin(t * 8.1) * 0.06 + Math.sin(t * 21.7) * 0.04 + Math.sin(t * 3.3) * 0.05);
   });
-  const parts: { p: V3; s: number; c: [number, number, number] }[] = [
-    { p: [0, 0.32, 0], s: 1.1, c: GLOW.flame },
-    { p: [-0.22, 0.26, 0.05], s: 0.8, c: [4, 1.2, 0.3] },
-    { p: [0.24, 0.26, -0.02], s: 0.85, c: [4, 1.2, 0.3] },
-    { p: [0.05, 0.4, 0.08], s: 0.55, c: [5, 3.2, 1.2] },
-  ];
   return (
     <group>
-      <group ref={flames}>
-        {parts.map((p, i) => (
-          <mesh key={i} position={p.p} scale={p.s}>
-            <coneGeometry args={[0.16, 0.55, 7]} />
-            <meshBasicMaterial color={p.c} toneMapped={false} transparent opacity={0.92} blending={AdditiveBlending} depthWrite={false} />
-          </mesh>
-        ))}
-      </group>
-      <Sparkles raycast={noRaycast} count={20} scale={[0.6, 1.4, 0.4]} position={[0, 0.9, 0]} size={3} speed={1.2} color="#ff9a3a" />
-      <pointLight ref={light} position={[0, 0.7, 0.8]} color="#ff8a3a" intensity={14} distance={10} decay={1.4} castShadow={false} />
-    </group>
-  );
-}
-
-/* ───────────── Ventana-luna: solo el cristal y la luz (el marco está en tavern_trim) ───────────── */
-
-function MoonGlass({ position }: { position: V3 }) {
-  const glass = useMemo(() => leadedGlass({ warm: false, round: true }), []);
-  return (
-    <group position={position} rotation={[0, Math.PI / 2, 0]}>
-      <mesh position={[0, 0, 0.01]}>
-        <circleGeometry args={[0.95, 40]} />
-        <meshBasicMaterial map={glass} color={[1.4, 1.5, 1.9]} toneMapped={false} />
-      </mesh>
-      <pointLight position={[0, 0, 1.2]} color="#8aa6ff" intensity={3} distance={5} decay={1.6} />
+      <Flame hearth position={[0, 0.22, 0]} width={0.95} height={1.15} />
+      <Flame hearth position={[-0.22, 0.2, 0.1]} width={0.6} height={0.72} />
+      <Flame hearth position={[0.24, 0.2, 0.06]} width={0.62} height={0.8} />
+      {/* ascuas que saltan a la sala */}
+      <Motes count={34} box={[0.8, 0.2, 0.5]} position={[0, 0.3, 0.15]} rise={2.1} sway={0.22} speed={0.32} size={0.035} glow={3} color="#ff7a2a" seed={8} />
+      <pointLight ref={light} position={[0, 0.75, 0.85]} color="#ff8436" intensity={17} distance={10} decay={1.45} />
     </group>
   );
 }
@@ -81,7 +53,7 @@ export function Banner({ kind, position, rotationY = 0, scale = 1 }: { kind: 'wa
       {[-1, 1].map((s) => (
         <mesh key={s} position={[s * 0.7, 0.02, 0.12]} rotation={[0, 0, (-s * Math.PI) / 2]}>
           <coneGeometry args={[0.06, 0.18, 6]} />
-          <meshStandardMaterial color={kind === 'war' ? '#2a2420' : '#e0b058'} metalness={0.8} roughness={0.35} />
+          <meshStandardMaterial color={kind === 'war' ? '#2a2420' : '#8a6634'} metalness={0.8} roughness={0.35} />
         </mesh>
       ))}
       <mesh ref={sway} position={[0, -0.9, 0.12]} castShadow>
@@ -93,35 +65,52 @@ export function Banner({ kind, position, rotationY = 0, scale = 1 }: { kind: 'wa
   );
 }
 
-/* ───────────── Farolillo de papel pandaren ───────────── */
+/* ───────────── Farolillo de papel ───────────── */
 
-export function PaperLantern({ position, light = true, color = '#c8321e' }: { position: V3; light?: boolean; color?: string }) {
+/** Papel tensado sobre aros de bambú: perfil acanalado. */
+const lanternShape = (() => {
+  const pts: Vector2[] = [];
+  const RIBS = 9;
+  for (let i = 0; i <= RIBS * 3; i++) {
+    const t = i / (RIBS * 3);
+    const y = -0.29 + t * 0.58;
+    const belly = 0.12 + 0.12 * Math.sin(Math.PI * t) ** 0.7;
+    pts.push(new Vector2(belly - (i % 3 === 0 ? 0 : 0.008), y));
+  }
+  return new LatheGeometry(pts, 18);
+})();
+
+export function PaperLantern({ position, intensity = 3.6 }: { position: V3; intensity?: number }) {
   const ref = useRef<Group>(null);
-  useFrame(({ clock }) => {
-    if (ref.current) ref.current.rotation.z = Math.sin(clock.elapsedTime * 1.1 + position[0]) * 0.04;
+  const paper = useMemo(() => lanternPaper(), []);
+  useFrame(() => {
+    if (ref.current) ref.current.rotation.z = Math.sin(uTime.value * 1.1 + position[0]) * 0.035;
   });
   return (
     <group position={position}>
       <group ref={ref}>
-        <mesh position={[0, 0.25, 0]}>
-          <cylinderGeometry args={[0.008, 0.008, 0.5, 4]} />
-          <meshStandardMaterial color="#2a1a10" />
+        <mesh position={[0, 0.4, 0]}>
+          <cylinderGeometry args={[0.006, 0.006, 0.3, 4]} />
+          <meshLambertMaterial color="#1c1210" />
         </mesh>
-        <mesh scale={[1, 1.15, 1]}>
-          <sphereGeometry args={[0.24, 8, 6]} />
-          <meshLambertMaterial color={color} emissive={color} emissiveIntensity={2.2} flatShading toneMapped={false} />
+        <mesh geometry={lanternShape}>
+          <meshBasicMaterial map={paper} color={[1.35, 1.1, 0.95]} toneMapped={false} />
         </mesh>
-        {[0.27, -0.27].map((y) => (
+        {[0.3, -0.3].map((y) => (
           <mesh key={y} position={[0, y, 0]}>
-            <cylinderGeometry args={[0.12, 0.12, 0.06, 8]} />
-            <meshPhongMaterial color="#c09040" specular="#ffe0a0" shininess={25} flatShading />
+            <cylinderGeometry args={[0.125, 0.125, 0.05, 14]} />
+            <meshStandardMaterial color="#6e5230" metalness={0.7} roughness={0.45} />
           </mesh>
         ))}
-        <mesh position={[0, -0.42, 0]}>
-          <coneGeometry args={[0.04, 0.22, 5]} />
-          <meshLambertMaterial color="#e0b058" flatShading />
+        <mesh position={[0, -0.36, 0]}>
+          <sphereGeometry args={[0.024, 8, 6]} />
+          <meshStandardMaterial color="#8a6634" metalness={0.7} roughness={0.4} />
         </mesh>
-        {light && <pointLight position={[0, -0.1, 0]} color="#ff7a4a" intensity={3.5} distance={5} decay={1.6} />}
+        <mesh position={[0, -0.5, 0]}>
+          <cylinderGeometry args={[0.012, 0.032, 0.24, 9]} />
+          <meshLambertMaterial color="#5a1c1c" />
+        </mesh>
+        <pointLight position={[0, -0.1, 0.1]} color="#ffb27c" intensity={intensity} distance={5} decay={1.6} />
       </group>
     </group>
   );
@@ -150,13 +139,19 @@ export function Building() {
       </group>
       <MoonGlass position={[-H + 0.21, 2.25, 1.3]} />
 
+      {/* humo de la chimenea, haz de luna y polvo en suspensión */}
+      <Smoke position={[-1.4, 5.85, -H - 0.05]} />
+      <LightShaft from={[-H + 0.3, 2.25, 1.3]} r0={0.92} to={[0.1, 0.03, 1.0]} r1={1.35} color="#8fa8ff" intensity={0.17} />
+      <Motes count={80} box={[7, 3.2, 7]} position={[0, 1.7, 0]} sway={0.35} speed={0.05} size={0.026} glow={0.8} color="#c9b89a" seed={21} />
+
       {/* emblemas de facción en relieve: Alianza junto a la chimenea, Horda en el muro izquierdo */}
       <AllianceCrest position={[0.55, 2.75, -H + 0.2]} />
       <HordeCrest position={[-H + 0.2, 2.65, 3.2]} rotationY={Math.PI / 2} />
 
       {/* farolillos colgados de los brazos de madera */}
       <PaperLantern position={[3.2, 3.05, -H + 0.68]} />
-      <PaperLantern position={[-H + 0.68, 3.05, -0.3]} />
+      {/* este ilumina además el tablón de misiones, de refilón */}
+      <PaperLantern position={[-H + 0.68, 3.05, -0.3]} intensity={3.8} />
     </group>
   );
 }

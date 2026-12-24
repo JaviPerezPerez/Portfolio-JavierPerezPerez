@@ -1,29 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Sparkles } from '@react-three/drei';
+import { useMemo } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import { useTranslation } from 'react-i18next';
 import { useSceneStore } from '@/store/useSceneStore';
 import { SECTIONS, type SectionId } from '@/types/content';
-import { noRaycast, seeded } from '../palette';
+import { seeded } from '../palette';
 import { useBaked } from '../models/useBaked';
 import { signBoard, leadedGlass } from '../painted/textures';
-import { ISLAND_TOP } from './Island';
-import { PineTree } from './PineTree';
+import { Motes } from '../props/Particles';
+import { useFontsReady } from '../useFontsReady';
+import { Tree } from './Foliage';
+import { ISLAND_TOP } from './Grass';
 
 type V3 = [number, number, number];
 
-/* ───────────── Árboles y farol (modelos de Blender) ───────────── */
-
-/** Cerezo pandaren en flor (blender/assets/tree_blossom.py). */
-function BlossomTree({ position }: { position: V3 }) {
-  return (
-    <group position={position}>
-      <primitive object={useBaked('tree_blossom')} />
-      <Sparkles raycast={noRaycast} count={30} scale={[4, 3, 4]} position={[-0.6, 4.4, 0]} size={4} speed={0.25} color="#ffb8d4" />
-    </group>
-  );
-}
-
+/* ───────────── Farol de piedra ───────────── */
 
 /** Farol de piedra pandaren (blender/assets/stone_lantern.py); aquí los cristales y la luz. */
 function StoneLantern({ position, light = true, rotationY = 0 }: { position: V3; light?: boolean; rotationY?: number }) {
@@ -35,10 +25,10 @@ function StoneLantern({ position, light = true, rotationY = 0 }: { position: V3;
       {[0, 1, 2, 3].map((i) => (
         <mesh key={i} position={[Math.sin((i * Math.PI) / 2) * 0.2, 1.155, Math.cos((i * Math.PI) / 2) * 0.2]} rotation={[0, (i * Math.PI) / 2, 0]}>
           <planeGeometry args={[0.34, 0.4]} />
-          <meshBasicMaterial map={glass} color={[2.2, 1.6, 1]} toneMapped={false} />
+          <meshBasicMaterial map={glass} color={[1.5, 1.05, 0.6]} toneMapped={false} />
         </mesh>
       ))}
-      {light && <pointLight position={[0, 1.2, 0.5]} color="#ffb05a" intensity={4} distance={5} decay={1.6} />}
+      {light && <pointLight position={[0, 1.2, 0.5]} color="#ff9c48" intensity={5} distance={5.5} decay={1.6} />}
     </group>
   );
 }
@@ -56,11 +46,11 @@ function GlowShrooms({ position, seed }: { position: V3; seed: number }) {
         <group key={i} position={[m.x, 0, m.z]} scale={m.s}>
           <mesh position={[0, 0.15, 0]}>
             <cylinderGeometry args={[0.04, 0.06, 0.3, 5]} />
-            <meshLambertMaterial color="#d8d0c0" flatShading />
+            <meshLambertMaterial color="#6f7a80" flatShading />
           </mesh>
           <mesh position={[0, 0.3, 0]} scale={[1, 0.55, 1]}>
             <sphereGeometry args={[0.16, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2]} />
-            <meshBasicMaterial color={[0.5, 1.4, 2.6]} toneMapped={false} />
+            <meshBasicMaterial color={[0.16, 0.62, 0.78]} toneMapped={false} />
           </mesh>
         </group>
       ))}
@@ -69,18 +59,6 @@ function GlowShrooms({ position, seed }: { position: V3; seed: number }) {
 }
 
 /* ───────────── Poste de señales (navegación en el mundo) ───────────── */
-
-function useFontsReady() {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    document.fonts.load('700 58px Cinzel').finally(() => alive && setReady(true));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return ready;
-}
 
 function Sign({ id, index }: { id: SectionId; index: number }) {
   const { t, i18n } = useTranslation();
@@ -119,17 +97,17 @@ function Sign({ id, index }: { id: SectionId; index: number }) {
         }}
       >
         <boxGeometry args={[1.25, 0.32, 0.06]} />
-        <meshStandardMaterial attach="material-0" color="#5a3518" />
-        <meshStandardMaterial attach="material-1" color="#5a3518" />
-        <meshStandardMaterial attach="material-2" color="#5a3518" />
-        <meshStandardMaterial attach="material-3" color="#5a3518" />
-        <meshStandardMaterial attach="material-4" map={tex} roughness={0.9} emissive={hovered ? '#6a3a10' : '#000'} />
-        <meshStandardMaterial attach="material-5" color="#5a3518" />
+        <meshStandardMaterial attach="material-0" color="#2e1d12" />
+        <meshStandardMaterial attach="material-1" color="#2e1d12" />
+        <meshStandardMaterial attach="material-2" color="#2e1d12" />
+        <meshStandardMaterial attach="material-3" color="#2e1d12" />
+        <meshStandardMaterial attach="material-4" map={tex} roughness={0.9} emissive={hovered ? '#5a3a18' : '#000'} />
+        <meshStandardMaterial attach="material-5" color="#2e1d12" />
       </mesh>
       {/* punta de flecha */}
       <mesh position={[dir * 1.25, 0, 0.09]} rotation={[0, 0, dir > 0 ? -Math.PI / 2 : Math.PI / 2]}>
         <cylinderGeometry args={[0, 0.16, 0.2, 3]} />
-        <meshLambertMaterial color="#7a4a24" flatShading />
+        <meshLambertMaterial color="#4a301c" flatShading />
       </mesh>
     </group>
   );
@@ -153,9 +131,9 @@ export function Outdoor() {
   const y = ISLAND_TOP;
   return (
     <group>
-      <BlossomTree position={[-6.0, y, -4.6]} />
-      {/* conífera estilo WoW Classic (sustituye al roble redondeado de Blender) */}
-      <PineTree position={[5.9, y, -4.4]} scale={0.82} />
+      <Tree kind="blossom" position={[-5.9, y, -5.0]} />
+      <Motes count={46} box={[5.5, 1.5, 5]} position={[-6, 4.8, -4.6]} rise={-4.6} sway={0.5} speed={0.07} size={0.09} color="#d99ab2" seed={5} />
+      <Tree kind="pine" position={[6.2, y, -4.1]} scale={0.98} rotationY={0.4} />
       <StoneLantern position={[0.0, y, 6.0]} />
       <StoneLantern position={[4.4, y, 7.0]} light={false} rotationY={0.5} />
       <Signpost position={[5.6, y, 2.4]} />
@@ -163,7 +141,7 @@ export function Outdoor() {
       <GlowShrooms position={[-3.0, y, 6.2]} seed={9} />
       <GlowShrooms position={[6.6, y, -0.8]} seed={14} />
       {/* luciérnagas */}
-      <Sparkles raycast={noRaycast} count={40} scale={[16, 4, 16]} position={[0, 1.5, 0]} size={3} speed={0.3} color="#ffd27a" />
+      <Motes count={54} box={[17, 2.6, 17]} position={[0, 0.9, 0]} sway={0.6} speed={0.09} size={0.085} glow={1.5} color="#e0b85a" seed={3} />
     </group>
   );
 }

@@ -21,7 +21,11 @@ sys.path.insert(0, HERE)
 
 from lib import core  # noqa: E402
 
-ASSETS = ["barrel", "raven", "desk", "lectern", "questboard", "tavern_floor", "tavern_walls", "tavern_trim", "island_top", "island_cliff", "tree_oak", "tree_blossom", "stone_lantern", "signpost", "table_set", "bookshelf", "weapon_rack", "panda_keg"]
+ASSETS = ["barrel", "raven", "desk", "lectern", "questboard", "tavern_floor", "tavern_walls", "tavern_trim", "island_top", "island_cliff", "tree_pine", "tree_blossom", "stone_lantern", "signpost", "table_set", "bookshelf", "weapon_rack", "panda_keg", "sill_props"]
+
+
+# Solo color (mate, material Lambert en la web): vegetación, tierra y piezas lejanas. Igual que MATTE en useBaked.ts
+MATTE = {"island_top", "island_cliff", "tree_pine", "tree_blossom", "signpost", "stone_lantern"}
 
 
 def main():
@@ -35,7 +39,7 @@ def main():
     for name in names:
         t0 = time.time()
         core.reset_scene()
-        core._MATS.clear()
+        core.reset_materials()
         mod = importlib.import_module(f"assets.{name}")
         objs, size = mod.build()
         core.bake_and_export(
@@ -44,6 +48,7 @@ def main():
             os.path.join(models, f"{name}.glb"),
             os.path.join(out, f"{name}_bake.png"),
             size=size,
+            pbr=name not in MATTE,
         )
         core.render_preview(objs, os.path.join(out, f"{name}_preview.png"))
         tris = sum(len(o.data.loop_triangles) for o in objs if not o.data.calc_loop_triangles())

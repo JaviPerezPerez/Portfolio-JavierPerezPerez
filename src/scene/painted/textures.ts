@@ -18,7 +18,7 @@ type Draw = (ctx: Ctx, w: number, h: number, rnd: () => number) => void;
 const cache = new Map<string, CanvasTexture>();
 const repeatCache = new Map<string, Texture>();
 
-function make(key: string, size: [number, number], draw: Draw, seed = 1): CanvasTexture {
+export function make(key: string, size: [number, number], draw: Draw, seed = 1): CanvasTexture {
   const hit = cache.get(key);
   if (hit) return hit;
   const [w, h] = size;
@@ -67,11 +67,6 @@ function vGrad(ctx: Ctx, y0: number, y1: number, top: string, bottom: string) {
   g.addColorStop(0, top);
   g.addColorStop(1, bottom);
   return g;
-}
-
-function roundRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
 }
 
 /** Dibuja en x y en sus copias desplazadas para que la textura repita sin costuras. */
@@ -153,77 +148,6 @@ export function wood({ base = '#7a4a2a', planks = 5, seed = 1, repeat: r }: Wood
 }
 
 /* ───────────── PIEDRA ───────────── */
-
-export function stone({ base = '#77707e', rows = 6, seed = 2, repeat: r, moss = false }: { base?: string; rows?: number; seed?: number; repeat?: [number, number]; moss?: boolean } = {}) {
-  const key = `stone:${base}:${rows}:${seed}:${moss}`;
-  const tex = make(
-    key,
-    [512, 512],
-    (ctx, w, h, rnd) => {
-      ctx.fillStyle = shade(base, -0.6);
-      ctx.fillRect(0, 0, w, h);
-      const rh = h / rows;
-      for (let row = 0; row < rows; row++) {
-        const y = row * rh;
-        let x = -rnd() * 60;
-        while (x < w) {
-          const bw = 70 + rnd() * 80;
-          const tint = (rnd() - 0.5) * 0.22;
-          const warm = rnd() > 0.7;
-          const col = warm ? '#857565' : base;
-          wrapX(w, x, bw, (xx) => {
-            const g = ctx.createLinearGradient(xx, y, xx + bw * 0.4, y + rh);
-            g.addColorStop(0, shade(col, 0.3 + tint));
-            g.addColorStop(0.55, shade(col, tint));
-            g.addColorStop(1, shade(col, -0.32 + tint));
-            ctx.fillStyle = g;
-            roundRect(ctx, xx + 4, y + 4, bw - 8, rh - 8, 12 + rnd() * 6);
-            ctx.fill();
-            // filo de luz arriba
-            ctx.strokeStyle = shade(col, 0.55, 0.35);
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(xx + 14, y + 6);
-            ctx.lineTo(xx + bw - 14, y + 6);
-            ctx.stroke();
-            // contorno oscuro
-            ctx.strokeStyle = shade(col, -0.7, 0.55);
-            ctx.lineWidth = 3;
-            roundRect(ctx, xx + 4, y + 4, bw - 8, rh - 8, 12);
-            ctx.stroke();
-            // grietas
-            if (rnd() > 0.65) {
-              ctx.strokeStyle = shade(col, -0.65, 0.6);
-              ctx.lineWidth = 1.5;
-              ctx.beginPath();
-              let cx = xx + bw * (0.3 + rnd() * 0.4);
-              let cy = y + 8;
-              ctx.moveTo(cx, cy);
-              for (let s = 0; s < 4; s++) {
-                cx += (rnd() - 0.5) * 18;
-                cy += rh / 5;
-                ctx.lineTo(cx, cy);
-              }
-              ctx.stroke();
-            }
-            // musgo en la parte baja
-            if (moss && rnd() > 0.5) {
-              for (let m = 0; m < 10; m++) {
-                ctx.fillStyle = `rgba(${70 + rnd() * 30},${110 + rnd() * 40},${50 + rnd() * 20},${0.35 + rnd() * 0.3})`;
-                ctx.beginPath();
-                ctx.arc(xx + 10 + rnd() * (bw - 20), y + rh - 8 - rnd() * 10, 3 + rnd() * 5, 0, Math.PI * 2);
-                ctx.fill();
-              }
-            }
-          });
-          x += bw;
-        }
-      }
-    },
-    seed,
-  );
-  return repeat(tex, key, r);
-}
 
 /** Adoquines redondeados (camino y chimenea). */
 export function cobble({ base = '#8a8078', seed = 3, repeat: r }: { base?: string; seed?: number; repeat?: [number, number] } = {}) {
@@ -481,8 +405,8 @@ export function lacquer({ base = '#8e1f1a', seed = 8, repeat: r }: { base?: stri
 
 /* ───────────── VIDRIERAS ───────────── */
 
-export function leadedGlass({ warm = true, round = false }: { warm?: boolean; round?: boolean } = {}) {
-  const key = `glass:${warm}:${round}`;
+export function leadedGlass({ warm = true }: { warm?: boolean } = {}) {
+  const key = `glass:${warm}`;
   return make(key, [512, 512], (ctx, w, h) => {
     const g = ctx.createRadialGradient(w / 2, h * 0.55, 20, w / 2, h / 2, w * 0.7);
     if (warm) {
@@ -498,38 +422,16 @@ export function leadedGlass({ warm = true, round = false }: { warm?: boolean; ro
     ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = '#1a1008';
     ctx.lineWidth = 9;
-    if (round) {
-      // celosía radial pandaren
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.moveTo(w / 2, h / 2);
-        ctx.lineTo(w / 2 + Math.cos(a) * w, h / 2 + Math.sin(a) * h);
-        ctx.stroke();
-      }
-      for (const rr of [70, 150, 230]) {
-        ctx.beginPath();
-        for (let i = 0; i <= 8; i++) {
-          const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-          const x = w / 2 + Math.cos(a) * rr;
-          const y = h / 2 + Math.sin(a) * rr;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      }
-    } else {
-      // rombos (vidriera de Ventormenta / taberna)
-      for (let i = -w; i < w * 2; i += 64) {
-        ctx.beginPath();
-        ctx.moveTo(i, 0);
-        ctx.lineTo(i + h, h);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(i, h);
-        ctx.lineTo(i + h, 0);
-        ctx.stroke();
-      }
+    // rombos (vidriera de Ventormenta / taberna)
+    for (let i = -w; i < w * 2; i += 64) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i + h, h);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(i, h);
+      ctx.lineTo(i + h, 0);
+      ctx.stroke();
     }
   });
 }
@@ -691,50 +593,123 @@ export function banner(kind: 'war' | 'lion') {
   );
 }
 
-/** Tela de alfombra pandaren: rojo con greca y nubes doradas. */
+/** Alfombra de nudo: índigo y bermellón gastados, cenefa de grecas y medallón de nubes en hilo dorado viejo. */
 export function rugCloth() {
-  return make('rug', [512, 512], (ctx, w, h) => {
-    const g = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2);
-    g.addColorStop(0, '#9c2a22');
-    g.addColorStop(0.8, '#6a1614');
-    g.addColorStop(1, '#3a0c0c');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#e0b058';
-    for (const [rr, lw] of [
-      [240, 10],
-      [215, 4],
-      [120, 6],
-    ] as const) {
+  return make('rug', [1024, 1024], (ctx, w, h, rnd) => {
+    const c = w / 2;
+    const disc = (r: number, fill: string) => {
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.arc(c, c, r, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    const ring = (r: number, lw: number, color: string) => {
+      ctx.strokeStyle = color;
       ctx.lineWidth = lw;
       ctx.beginPath();
-      ctx.arc(w / 2, h / 2, rr, 0, Math.PI * 2);
+      ctx.arc(c, c, r, 0, Math.PI * 2);
       ctx.stroke();
-    }
-    // greca escalonada
+    };
+    const gold = '#8f6c38';
+    ctx.fillStyle = '#1a1014';
+    ctx.fillRect(0, 0, w, h);
+    disc(500, '#3a1414');
+    disc(430, '#18203a');
+    disc(300, '#431817');
+    disc(150, '#1b2340');
+    ring(496, 8, '#5c4326');
+    ring(432, 6, gold);
+    ring(302, 6, gold);
+    ring(286, 2, gold);
+    ring(150, 5, gold);
+    // cenefa exterior: greca
+    ctx.strokeStyle = gold;
     ctx.lineWidth = 5;
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * Math.PI * 2;
-      const x = w / 2 + Math.cos(a) * 170;
-      const y = h / 2 + Math.sin(a) * 170;
+    for (let i = 0; i < 36; i++) {
       ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(a);
-      ctx.strokeRect(-10, -10, 20, 20);
+      ctx.translate(c, c);
+      ctx.rotate((i / 36) * Math.PI * 2);
+      ctx.beginPath();
+      ctx.moveTo(-34, -448);
+      ctx.lineTo(-34, -482);
+      ctx.lineTo(22, -482);
+      ctx.lineTo(22, -460);
+      ctx.lineTo(-12, -460);
+      ctx.stroke();
       ctx.restore();
     }
-    // nube central
-    ctx.lineWidth = 7;
-    for (const s of [-1, 1]) {
-      ctx.beginPath();
-      for (let t = 0; t < Math.PI * 3; t += 0.12) {
-        const rr = 6 + t * 9;
-        const x = w / 2 + s * 30 + Math.cos(t * s) * rr;
-        const y = h / 2 + Math.sin(t) * rr * 0.75;
-        if (t === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+    // banda índigo: nubes en espiral alternadas con flores
+    for (let i = 0; i < 12; i++) {
+      ctx.save();
+      ctx.translate(c, c);
+      ctx.rotate((i / 12) * Math.PI * 2);
+      ctx.translate(0, -366);
+      if (i % 2) {
+        ctx.strokeStyle = '#7f8aa8';
+        ctx.lineWidth = 4;
+        for (const s of [-1, 1]) {
+          ctx.beginPath();
+          for (let t = 0; t < 9; t += 0.2) {
+            const r = 3 + t * 3.4;
+            const x = s * (26 + Math.cos(t) * r);
+            const y = Math.sin(t) * r;
+            if (t === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      } else {
+        for (let p = 0; p < 8; p++) {
+          ctx.rotate(Math.PI / 4);
+          ctx.fillStyle = p % 2 ? '#7a2a22' : gold;
+          ctx.beginPath();
+          ctx.ellipse(0, -24, 9, 20, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
-      ctx.stroke();
+      ctx.restore();
+    }
+    // medallón
+    for (let p = 0; p < 16; p++) {
+      ctx.save();
+      ctx.translate(c, c);
+      ctx.rotate((p / 16) * Math.PI * 2);
+      ctx.fillStyle = p % 2 ? '#5f2a20' : '#7d5c30';
+      ctx.beginPath();
+      ctx.ellipse(0, -222, 20, 52, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    // trama: hilos y zonas gastadas
+    for (let y = 0; y < h; y += 3) {
+      ctx.fillStyle = `rgba(0,0,0,${0.1 + rnd() * 0.16})`;
+      ctx.fillRect(0, y, w, 1);
+    }
+    for (let i = 0; i < 9000; i++) {
+      ctx.fillStyle = rnd() > 0.5 ? 'rgba(210,180,140,0.07)' : 'rgba(8,4,10,0.16)';
+      ctx.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 5, 2);
+    }
+  });
+}
+
+/** Papel de farolillo: luz de vela que se apaga hacia los extremos, aros de bambú y manchas. */
+export function lanternPaper() {
+  return make('lantern', [256, 256], (ctx, w, h, rnd) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#4a1408');
+    g.addColorStop(0.3, '#c4551a');
+    g.addColorStop(0.58, '#ffb45a');
+    g.addColorStop(0.8, '#d0601e');
+    g.addColorStop(1, '#5a1a0a');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) {
+      ctx.fillStyle = rnd() > 0.5 ? 'rgba(255,210,140,0.06)' : 'rgba(90,20,5,0.08)';
+      ctx.fillRect(rnd() * w, rnd() * h, 10 + rnd() * 30, 1 + rnd() * 2);
+    }
+    for (let i = 0; i <= 9; i++) {
+      ctx.fillStyle = 'rgba(50,14,4,0.65)';
+      ctx.fillRect(0, (i / 9) * h - 2, w, 4);
     }
   });
 }
@@ -770,7 +745,7 @@ export function parchment(seed = 9) {
 /** Tablón de cartel con texto pintado (se regenera por idioma). */
 export function signBoard(text: string, key: string) {
   return make(`sign:${key}:${text}`, [512, 128], (ctx, w, h, rnd) => {
-    const g = vGrad(ctx, 0, h, '#a8743e', '#5a3518');
+    const g = vGrad(ctx, 0, h, '#6b4a2c', '#342014');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
     for (let k = 0; k < 10; k++) {
@@ -791,86 +766,7 @@ export function signBoard(text: string, key: string) {
     ctx.lineWidth = 8;
     ctx.strokeStyle = '#2a1508';
     ctx.strokeText(text, w / 2, h / 2 + 4);
-    ctx.fillStyle = '#f6e2b0';
+    ctx.fillStyle = '#e8cf98';
     ctx.fillText(text, w / 2, h / 2 + 4);
   });
-}
-
-/* ───────────── PINO (corteza y agujas) ───────────── */
-
-/** Corteza de conífera: placas verticales con grietas profundas y filo de luz pintado. */
-export function bark({ base = '#5a3a26', seed = 31 }: { base?: string; seed?: number } = {}) {
-  return make(
-    `bark:${base}:${seed}`,
-    [256, 512],
-    (ctx, w, h, rnd) => {
-      ctx.fillStyle = base;
-      ctx.fillRect(0, 0, w, h);
-      // placas
-      for (let x = 0; x < w; x += 18 + rnd() * 14) {
-        let y = -20;
-        while (y < h) {
-          const ph = 30 + rnd() * 60;
-          const pw = 14 + rnd() * 16;
-          const tint = (rnd() - 0.5) * 0.3;
-          ctx.fillStyle = vGrad(ctx, y, y + ph, shade(base, 0.25 + tint), shade(base, -0.35 + tint));
-          wrapX(w, x, pw, (xx) => ctx.fillRect(xx, y, pw, ph));
-          y += ph + 2;
-        }
-      }
-      // grietas verticales
-      for (let k = 0; k < 22; k++) {
-        let x = rnd() * w;
-        ctx.strokeStyle = shade(base, -0.8, 0.85);
-        ctx.lineWidth = 2 + rnd() * 3;
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        for (let y = 0; y <= h; y += 24) {
-          x += (rnd() - 0.5) * 8;
-          ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      }
-      // vetas de luz
-      for (let k = 0; k < 60; k++) {
-        ctx.fillStyle = shade(base, 0.55, 0.25);
-        ctx.fillRect(rnd() * w, rnd() * h, 2, 8 + rnd() * 20);
-      }
-    },
-    seed,
-  );
-}
-
-/** Agujas de pino pintadas: degradado oscuro abajo/claro arriba y trazos en abanico hacia las puntas. */
-export function needles({ base = '#2f5e34', seed = 32 }: { base?: string; seed?: number } = {}) {
-  return make(
-    `needles:${base}:${seed}`,
-    [256, 256],
-    (ctx, w, h, rnd) => {
-      ctx.fillStyle = vGrad(ctx, 0, h, shade(base, 0.35), shade(base, -0.55));
-      ctx.fillRect(0, 0, w, h);
-      // ramilletes: trazos diagonales que bajan hacia el borde de la falda
-      for (let i = 0; i < 520; i++) {
-        const x = rnd() * w;
-        const y = rnd() * h;
-        const l = 10 + rnd() * 22;
-        const a = Math.PI / 2 + (rnd() - 0.5) * 0.9;
-        const lightness = 0.5 - y / h; // más luz arriba
-        ctx.strokeStyle = rnd() > 0.35 ? shade(base, lightness * 0.9 + (rnd() - 0.5) * 0.2, 0.55) : shade(base, -0.6, 0.5);
-        ctx.lineWidth = 1.5 + rnd() * 2;
-        wrapX(w, x, l, (xx) => {
-          ctx.beginPath();
-          ctx.moveTo(xx, y);
-          ctx.lineTo(xx + Math.cos(a) * l, y + Math.sin(a) * l);
-          ctx.stroke();
-        });
-      }
-      // toques de luz de luna (azulados) arriba
-      for (let i = 0; i < 40; i++) {
-        ctx.fillStyle = 'rgba(170,210,190,0.25)';
-        ctx.fillRect(rnd() * w, rnd() * h * 0.4, 3, 6);
-      }
-    },
-    seed,
-  );
 }

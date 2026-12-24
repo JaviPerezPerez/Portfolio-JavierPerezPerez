@@ -30,6 +30,6 @@ export const ANCHORS = {
   projects: { position: [-1.7, 0, 2.0], focus: [-1.65, 1.2, 2.05] },
   // Tablón de misiones colgado del muro izquierdo
   skills: { position: [-3.78, 1.25, -2.0], focus: [-3.7, 2.05, -2.0] },
-  // Cuervo en el alféizar bajo la ventana-luna
-  contact: { position: [-3.75, 1.28, 1.3], focus: [-3.6, 1.75, 1.3] },
+  // Cuervo agarrado al canto de la repisa, bajo la ventana-luna (repisa en blender/assets/tavern_trim.py)
+  contact: { position: [-3.15, 1.28, 1.3], focus: [-3.25, 1.62, 1.3] },
 } as const;

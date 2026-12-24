@@ -477,8 +477,8 @@ export function HordeCrest({ position, rotationY = 0 }: { position: V3; rotation
       body,
       gem,
       back,
-      faceMat: new MeshLambertMaterial({ map: hordeFace() }),
-      gemMat: new MeshLambertMaterial({ map: gemFace(), emissive: '#5a0806', emissiveIntensity: 0.6 }),
+      faceMat: new MeshLambertMaterial({ map: hordeFace(), color: '#c2a698' }),
+      gemMat: new MeshLambertMaterial({ map: gemFace(), color: '#b09088', emissive: '#4a0806', emissiveIntensity: 0.4 }),
     };
   }, []);
   return (
@@ -500,8 +500,8 @@ export function AllianceCrest({ position, rotationY = 0 }: { position: V3; rotat
     return {
       shield: extrude(ALLY, shapeFrom(ALLY, ALLY_OUT), DEPTH, BEVEL),
       lion: extrude(ALLY, shapeFrom(ALLY, LION), DEPTH * 0.7, BEVEL * 0.7),
-      shieldMat: new MeshLambertMaterial({ map: allyFace() }),
-      lionMat: new MeshLambertMaterial({ map: lionFace() }),
+      shieldMat: new MeshLambertMaterial({ map: allyFace(), color: '#a8a8bc' }),
+      lionMat: new MeshLambertMaterial({ map: lionFace(), color: '#cdb78e' }),
       goldEdge: new MeshPhongMaterial({ color: '#8a5a12', specular: '#ffe08a', shininess: 30, flatShading: true }),
     };
   }, []);

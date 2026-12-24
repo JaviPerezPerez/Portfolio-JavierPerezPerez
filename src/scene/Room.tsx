@@ -12,12 +12,11 @@ import { Raven } from './objects/Raven';
 import { Dragon } from './dragon/Dragon';
 
 /**
- * Diorama: isla flotante con una taberna de vigas tudor (vibra Ventormenta/Elwynn),
- * remates de tejas y laca de estilo pandaren, y estandartes de dos facciones.
+ * Diorama: isla flotante con una taberna oriental de ébano, teja carbón y bronce envejecido.
  *
- * Presupuesto de luces puntuales (cada una encarece todos los materiales):
- * fuego, monitor, vela del escritorio, 2 farolillos, ventana-luna, grimorio,
- * farol exterior y la luz de hover = 9.
+ * Presupuesto de luces puntuales (cada una encarece todos los materiales): fuego, 2 farolillos,
+ * ventana-luna, monitor, vela del escritorio, vela del grimorio, vela del cuervo,
+ * farol exterior y la luz de hover = 10.
  */
 export function Room() {
   return (
@@ -41,7 +40,7 @@ export function Room() {
         <Desk />
       </Interactive>
 
-      <Interactive id="projects" position={ANCHORS.projects.position} rotationY={Math.PI / 4} markerHeight={2.25}>
+      <Interactive id="projects" position={ANCHORS.projects.position} rotationY={0.12} markerHeight={2.25}>
         <Grimoire />
       </Interactive>
 

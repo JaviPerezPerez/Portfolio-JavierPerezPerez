@@ -1,4 +1,4 @@
-import { Suspense, useLayoutEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import {
   AdditiveBlending,
@@ -10,22 +10,22 @@ import {
   DoubleSide,
   DynamicDrawUsage,
   Matrix4,
-  MeshPhongMaterial,
-  RepeatWrapping,
-  SRGBColorSpace,
-  TubeGeometry,
+  MeshStandardMaterial,
   Vector3,
   type Group,
   type InstancedMesh,
+  type Material,
   type Mesh,
   type Points,
 } from 'three';
 import { useSceneStore } from '@/store/useSceneStore';
-import { DRAGON_BODY as B, LEG_RINGS, DRAGON_ORBIT as O, DRAGON_SPEED as SPEED, DRAGON_TIMING as T } from './config';
+import { withRim } from '../shaders/rim';
+import { finGeometry, headGeometry, legGeometry, radiusAt, scalesTexture, tailGeometry } from './anatomy';
+import { DRAGON_BODY as B, DRAGON_ORBIT as O, DRAGON_SCALE, DRAGON_SPEED as SPEED, DRAGON_TIMING as T, LEG_RINGS } from './config';
 import { DragonClouds } from './DragonClouds';
 
 /**
- * Dragón Nimbo Negro: dragón oriental serpentino, low-poly estilo PS2/WoW.
+ * Dragón Nimbo Negro: dragón oriental serpentino de escamas de obsidiana, astas y melena bermellón.
  *
  * Cómo funciona (todo en un único useFrame, sin reservar memoria por frame):
  *  1. La trayectoria es una órbita cerrada alrededor de la isla (CatmullRom muestreada por
@@ -33,17 +33,19 @@ import { DragonClouds } from './DragonClouds';
  *  2. La cabeza avanza por la curva; cada anillo del cuerpo va `length/segments` detrás,
  *     así el cuerpo sigue exactamente el camino que trazó la cabeza (como una serpiente).
  *  3. Encima se suma una onda lateral/vertical que recorre el cuerpo (más fuerte hacia la cola).
- *  4. Con esos anillos se reescribe la malla del cuerpo (sección hexagonal → facetado),
- *     y se colocan cabeza, patas, aletas dorsales y cola.
+ *  4. Con esos anillos se reescriben posiciones y normales de la malla del cuerpo,
+ *     y se colocan cabeza, patas, aletas dorsales y cola (geometría en anatomy.ts).
  *  5. Aparece tras la intro y da vueltas sin parar, volando solo.
- *  6. DragonClouds pone una nube bajo cada pata y deja una estela de nubes que se desvanecen.
+ *  6. DragonClouds pone una nube bajo cada pata y deja una estela que se desvanece.
+ *
+ * El contraluz (withRim) lo recorta contra el cielo: es oscuro, pero su silueta se lee siempre.
  */
 
 const N = B.segments; // anillos - 1
-const RAD = 6; // lados de la sección (hexágono)
+const RAD = B.sides;
 const SEG = B.length / N;
-const SPIKES = Math.floor(N / 2) - 2;
-const SPARKS = 90;
+const SPIKES = N - 4;
+const SPARKS = 70;
 /** Anillo que marca el inicio de la vuelta (la cabeza arranca este tramo por delante). */
 const START_RING = 9;
 const ORBIT_C = new Vector3(...O.center);
@@ -74,90 +76,36 @@ const tmpB = new Vector3();
 const tmpC = new Vector3();
 const WORLD_UP = new Vector3(0, 1, 0);
 
-/* ───────────── texturas ───────────── */
-
-function scalesTexture() {
-  const W = 128;
-  const H = 64;
-  const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#121218';
-  ctx.fillRect(0, 0, W, H);
-  // escamas en filas desplazadas con filo plateado
-  const sw = 16;
-  const sh = 10;
-  for (let row = 0; row < H / sh + 1; row++) {
-    for (let col = -1; col < W / sw + 1; col++) {
-      const x = col * sw + (row % 2) * (sw / 2);
-      const y = row * sh;
-      const g = ctx.createLinearGradient(x, y, x, y + sh);
-      g.addColorStop(0, '#2c2e3a');
-      g.addColorStop(1, '#08080c');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.quadraticCurveTo(x + sw / 2, y + sh * 1.6, x + sw, y);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(190,200,225,0.55)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(x + 2, y + 1);
-      ctx.quadraticCurveTo(x + sw / 2, y + sh * 1.2, x + sw - 2, y + 1);
-      ctx.stroke();
-    }
-  }
-  // vientre: placas claras (v ≈ 0.75 → abajo en la sección)
-  const by = H * 0.25 - 6;
-  ctx.fillStyle = '#4a4a56';
-  ctx.fillRect(0, by, W, 12);
-  ctx.fillStyle = '#6a6a78';
-  for (let x = 0; x < W; x += 8) ctx.fillRect(x, by, 6, 2);
-  const t = new CanvasTexture(c);
-  t.colorSpace = SRGBColorSpace;
-  t.wrapS = t.wrapT = RepeatWrapping;
-  t.repeat.set(N / 4, 1);
-  return t;
-}
-
 function sparkTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 32;
   const ctx = c.getContext('2d')!;
   const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
   g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.3, 'rgba(255,255,255,0.6)');
+  g.addColorStop(0.25, 'rgba(255,255,255,0.5)');
   g.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 32, 32);
-  // destello en cruz
-  ctx.fillStyle = 'rgba(255,255,255,0.9)';
-  ctx.fillRect(15, 2, 2, 28);
-  ctx.fillRect(2, 15, 28, 2);
   return new CanvasTexture(c);
 }
 
 /* ───────────── trayectoria ───────────── */
 
 /**
- * Órbita cerrada: elipse alrededor de la isla con una ondulación suave en Y.
+ * Órbita cerrada con la altura marcada en cada ángulo (config.ts).
  * Se muestrea por longitud de arco para que la velocidad sea uniforme; `at(s)` da la
  * vuelta sola (s puede ser negativo o pasar de `length`), así la cola sigue a la cabeza
  * por la misma curva sin cortes al cerrar la vuelta.
  */
 function buildPath() {
-  const K = 160;
-  const ctrl = Array.from({ length: K }, (_, i) => {
-    const a = O.startAngle + O.direction * (i / K) * Math.PI * 2;
-    const f = i / K;
-    return new Vector3(
-      O.center[0] + Math.cos(a) * O.radiusX,
-      O.y + Math.sin(f * Math.PI * 2 * O.bobWaves) * O.bobAmp,
-      O.center[2] + Math.sin(a) * O.radiusZ,
-    );
+  const k0 = Math.max(0, O.heights.findIndex(([deg]) => deg >= O.startAngle));
+  const ctrl = O.heights.map((_, i) => {
+    const [deg, y] = O.heights[(k0 + i) % O.heights.length];
+    const a = (deg * Math.PI) / 180;
+    return new Vector3(O.center[0] + Math.cos(a) * O.radius, y, O.center[2] + Math.sin(a) * O.radius);
   });
   const curve = new CatmullRomCurve3(ctrl, true, 'centripetal');
+  curve.arcLengthDivisions = 800;
   const length = curve.getLength();
   const samples = Math.ceil(length * 8);
   const pts = curve.getSpacedPoints(samples); // cerrada: pts[samples] == pts[0]
@@ -175,8 +123,7 @@ function buildPath() {
 function buildBody() {
   const g = new BufferGeometry();
   const verts = (N + 1) * (RAD + 1);
-  const pos = new BufferAttribute(new Float32Array(verts * 3), 3);
-  pos.setUsage(DynamicDrawUsage);
+  const dynamic = () => new BufferAttribute(new Float32Array(verts * 3), 3).setUsage(DynamicDrawUsage);
   const uv = new Float32Array(verts * 2);
   const idx: number[] = [];
   for (let j = 0; j <= N; j++) {
@@ -191,118 +138,50 @@ function buildBody() {
       }
     }
   }
-  g.setAttribute('position', pos);
+  g.setAttribute('position', dynamic());
+  g.setAttribute('normal', dynamic());
   g.setAttribute('uv', new BufferAttribute(uv, 2));
-  // normales: las calcula el shader (flatShading), pero el pase de sombras las lee
-  g.setAttribute('normal', new BufferAttribute(new Float32Array(verts * 3), 3));
   g.setIndex(idx);
   return g;
 }
 
-/** Radio del cuerpo a lo largo (0 = cuello, 1 = punta de la cola). */
-function radiusAt(u: number) {
-  const neck = 0.78 + 0.22 * Math.sin(Math.min(u / 0.18, 1) * (Math.PI / 2));
-  return B.radius * neck * Math.pow(1 - u, 0.75) + 0.015;
+/* ───────────── cabeza ───────────── */
+
+interface Skin {
+  scales: Material;
+  horn: Material;
+  crimson: Material;
+  eye: Material;
 }
 
-/* ───────────── piezas de la cabeza ───────────── */
-
-function Whisker({ side, mat }: { side: 1 | -1; mat: MeshPhongMaterial }) {
-  const geo = useMemo(() => {
-    const c = new CatmullRomCurve3([
-      new Vector3(side * 0.12, -0.03, 0.72),
-      new Vector3(side * 0.42, -0.1, 0.62),
-      new Vector3(side * 0.75, 0.02, 0.2),
-      new Vector3(side * 1.05, -0.12, -0.35),
-      new Vector3(side * 1.2, 0.05, -0.8),
-    ]);
-    return new TubeGeometry(c, 14, 0.018, 3, false);
-  }, [side]);
-  return <mesh geometry={geo} material={mat} />;
-}
-
-function Head({ black, silver, red, eye }: { black: MeshPhongMaterial; silver: MeshPhongMaterial; red: MeshPhongMaterial; eye: MeshPhongMaterial }) {
+function Head({ skin }: { skin: Skin }) {
+  const g = useMemo(() => headGeometry(), []);
+  useEffect(() => () => Object.values(g).forEach((x) => x.dispose()), [g]);
   const jaw = useRef<Group>(null);
-  const tongue = useRef<Mesh>(null);
-  const whiskers = useRef<Group>(null);
+  const whiskers = useRef<Mesh>(null);
+  const mane = useRef<Mesh>(null);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    if (jaw.current) jaw.current.rotation.x = 0.18 + Math.max(0, Math.sin(t * 2.3)) * 0.35;
-    if (tongue.current) tongue.current.scale.z = 0.7 + Math.abs(Math.sin(t * 9)) * 0.6;
-    if (whiskers.current) whiskers.current.rotation.z = Math.sin(t * 3.1) * 0.12;
+    if (jaw.current) jaw.current.rotation.x = 0.16 + Math.max(0, Math.sin(t * 0.9)) ** 3 * 0.34;
+    if (whiskers.current) whiskers.current.rotation.set(Math.sin(t * 2.1) * 0.08, 0, Math.sin(t * 1.7) * 0.1);
+    if (mane.current) mane.current.rotation.set(Math.sin(t * 2.6) * 0.05, Math.sin(t * 1.9) * 0.05, 0);
   });
   return (
-    <group>
-      {/* cráneo y hocico: cajas y prismas, aristas duras */}
-      <mesh material={black} position={[0, 0.06, 0.08]} castShadow>
-        <boxGeometry args={[0.48, 0.36, 0.56]} />
-      </mesh>
-      <mesh material={black} position={[0, 0.03, 0.56]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-        <cylinderGeometry args={[0.13, 0.21, 0.5, 5]} />
-      </mesh>
-      {/* cejas plateadas */}
+    <group scale={DRAGON_SCALE}>
+      <mesh geometry={g.skull} material={skin.scales} castShadow />
+      <mesh geometry={g.horn} material={skin.horn} castShadow />
+      <mesh ref={mane} geometry={g.mane} material={skin.crimson} />
+      <mesh ref={whiskers} geometry={g.whiskers} material={skin.horn} />
       {[-1, 1].map((s) => (
-        <mesh key={s} material={silver} position={[s * 0.17, 0.25, 0.3]} rotation={[0.3, 0, s * -0.35]}>
-          <boxGeometry args={[0.2, 0.06, 0.16]} />
+        <mesh key={s} material={skin.eye} position={[s * 0.215, 0.165, 0.27]} rotation={[0.1, s * 0.5, s * -0.35]} scale={[0.6, 0.55, 1]}>
+          <sphereGeometry args={[0.058, 10, 8]} />
         </mesh>
       ))}
-      {/* ojos */}
-      {[-1, 1].map((s) => (
-        <mesh key={s} material={eye} position={[s * 0.2, 0.14, 0.33]}>
-          <octahedronGeometry args={[0.05, 0]} />
-        </mesh>
-      ))}
-      {/* mandíbula con lengua bífida */}
-      <group ref={jaw} position={[0, -0.1, 0.22]}>
-        <mesh material={black} position={[0, -0.05, 0.25]} castShadow>
-          <boxGeometry args={[0.32, 0.08, 0.52]} />
-        </mesh>
-        {[-1, 1].map((s) => (
-          <mesh key={s} material={silver} position={[s * 0.12, 0.02, 0.44]} rotation={[Math.PI, 0, 0]}>
-            <coneGeometry args={[0.025, 0.08, 4]} />
-          </mesh>
-        ))}
-        <mesh ref={tongue} material={red} position={[0, 0, 0.45]} rotation={[Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[0.03, 0.55, 4]} />
-        </mesh>
+      <group ref={jaw} position={[0, -0.09, 0.14]}>
+        <mesh geometry={g.jaw} material={skin.scales} />
+        <mesh geometry={g.jawHorn} material={skin.horn} />
+        <mesh geometry={g.beard} material={skin.crimson} />
       </group>
-      {/* cuernos hacia atrás con una rama */}
-      {[-1, 1].map((s) => (
-        <group key={s} position={[s * 0.15, 0.22, -0.05]} rotation={[-1.1, 0, s * -0.25]}>
-          <mesh material={silver} position={[0, 0.3, 0]} castShadow>
-            <coneGeometry args={[0.06, 0.62, 4]} />
-          </mesh>
-          <mesh material={silver} position={[s * 0.06, 0.25, 0.05]} rotation={[0.6, 0, s * -0.7]}>
-            <coneGeometry args={[0.03, 0.25, 4]} />
-          </mesh>
-        </group>
-      ))}
-      {/* melena de púas */}
-      {[0, 1, 2, 3, 4].map((i) => (
-        <mesh key={i} material={i % 2 ? red : black} position={[(i - 2) * 0.09, 0.2 - Math.abs(i - 2) * 0.05, -0.22]} rotation={[-1.9, 0, (i - 2) * 0.35]}>
-          <coneGeometry args={[0.05, 0.36, 4]} />
-        </mesh>
-      ))}
-      {/* bigotes rojos largos */}
-      <group ref={whiskers}>
-        <Whisker side={1} mat={red} />
-        <Whisker side={-1} mat={red} />
-      </group>
-    </group>
-  );
-}
-
-function Leg({ black, silver }: { black: MeshPhongMaterial; silver: MeshPhongMaterial }) {
-  return (
-    <group>
-      <mesh material={black} position={[0, -0.14, -0.05]} rotation={[0.5, 0, 0]}>
-        <cylinderGeometry args={[0.045, 0.065, 0.3, 4]} />
-      </mesh>
-      {[-1, 0, 1].map((i) => (
-        <mesh key={i} material={silver} position={[i * 0.035, -0.29, 0.02]} rotation={[1.9, 0, i * 0.3]}>
-          <coneGeometry args={[0.018, 0.11, 3]} />
-        </mesh>
-      ))}
     </group>
   );
 }
@@ -321,13 +200,12 @@ export function Dragon() {
   const res = useMemo(() => {
     const path = buildPath();
     const body = buildBody();
-    const scales = scalesTexture();
-    // Phong facetado: negro con brillos plateados duros en cada cara (look PS2, nada de PBR)
-    const black = new MeshPhongMaterial({ color: '#ffffff', map: scales, specular: '#b8c4e0', shininess: 55, flatShading: true, emissive: '#0c0c14' });
-    const plain = new MeshPhongMaterial({ color: '#16161e', specular: '#a8b4d0', shininess: 60, flatShading: true });
-    const silver = new MeshPhongMaterial({ color: '#8a90a0', specular: '#ffffff', shininess: 80, flatShading: true });
-    const red = new MeshPhongMaterial({ color: '#c41a14', emissive: '#5a0604', specular: '#ff9a8a', shininess: 40, flatShading: true, side: DoubleSide });
-    const eye = new MeshPhongMaterial({ color: '#000000', emissive: new Color(3.2, 0.5, 0.2), toneMapped: false });
+    const map = scalesTexture();
+    const scales = withRim(new MeshStandardMaterial({ map, roughness: 0.42, metalness: 0.25, envMapIntensity: 1.2, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.2 }), 0.7, '#8fb0ff', 3);
+    const horn = withRim(new MeshStandardMaterial({ color: '#c8b48c', roughness: 0.45, emissive: '#3a2e1c', emissiveIntensity: 0.6 }), 0.9);
+    const crimson = withRim(new MeshStandardMaterial({ color: '#8e2a20', roughness: 0.6, side: DoubleSide, emissive: '#4a0f08', emissiveIntensity: 0.75 }), 0.7, '#ffa27a');
+    const eye = new MeshStandardMaterial({ color: '#1a0c02', emissive: new Color(3.4, 1.7, 0.35), roughness: 0.2 });
+    const skin: Skin = { scales, horn, crimson, eye };
     // chispas
     const sg = new BufferGeometry();
     const sp = new BufferAttribute(new Float32Array(SPARKS * 3), 3).setUsage(DynamicDrawUsage);
@@ -335,8 +213,15 @@ export function Dragon() {
     sg.setAttribute('position', sp);
     sg.setAttribute('color', sc);
     const sparkState = Array.from({ length: SPARKS }, () => ({ life: 0, max: 1, vx: 0, vy: 0, vz: 0, r: 0, g: 0, b: 0 }));
-    return { path, body, black, plain, silver, red, eye, sg, sparkState, sparkTex: sparkTexture() };
+    return { path, body, map, skin, fin: finGeometry(), tail: tailGeometry(), leg: legGeometry(), sg, sparkState, sparkTex: sparkTexture() };
   }, []);
+
+  useEffect(
+    () => () => {
+      for (const d of [res.body, res.fin, res.tail, res.leg.limb, res.leg.claws, res.sg, res.map, res.sparkTex, ...Object.values(res.skin)]) d.dispose();
+    },
+    [res],
+  );
 
   // Estado de la animación (refs: nada de re-render de React por frame)
   const st = useRef<DragonState>({
@@ -382,7 +267,7 @@ export function Dragon() {
     if (s.flying) {
       /* — avance a velocidad de crucero — */
       s.s += SPEED * dt;
-      s.sparkAcc += dt * 24;
+      s.sparkAcc += dt * 16;
 
       /* — anillos: posición sobre la curva + onda viajera, con peralte hacia dentro — */
       const R = s.rings;
@@ -410,22 +295,23 @@ export function Dragon() {
 
       /* — malla del cuerpo — */
       const pos = body.attributes.position as BufferAttribute;
+      const nor = body.attributes.normal as BufferAttribute;
       for (let j = 0; j <= N; j++) {
         const ring = R[j];
         for (let q = 0; q <= RAD; q++) {
           const th = (q / RAD) * Math.PI * 2;
-          const cx = Math.cos(th) * ring.r;
-          const cy = Math.sin(th) * ring.r * 0.88;
-          pos.setXYZ(
-            j * (RAD + 1) + q,
-            ring.p.x + ring.side.x * cx + ring.up.x * cy,
-            ring.p.y + ring.side.y * cx + ring.up.y * cy,
-            ring.p.z + ring.side.z * cx + ring.up.z * cy,
-          );
+          const c = Math.cos(th);
+          const sn = Math.sin(th);
+          const v = j * (RAD + 1) + q;
+          const cx = c * ring.r;
+          const cy = sn * ring.r;
+          pos.setXYZ(v, ring.p.x + ring.side.x * cx + ring.up.x * cy, ring.p.y + ring.side.y * cx + ring.up.y * cy, ring.p.z + ring.side.z * cx + ring.up.z * cy);
+          // la normal sale del propio anillo: sin costura y más barato que recalcularlas
+          nor.setXYZ(v, ring.side.x * c + ring.up.x * sn, ring.side.y * c + ring.up.y * sn, ring.side.z * c + ring.up.z * sn);
         }
       }
       pos.needsUpdate = true;
-      body.computeVertexNormals();
+      nor.needsUpdate = true;
 
       /* — piezas colocadas sobre el marco de un anillo — */
       const place = (o: Group, j: number, offSide = 0, offUp = 0) => {
@@ -442,21 +328,22 @@ export function Dragon() {
         const j = LEG_RINGS[i];
         const side = i % 2 ? 1 : -1;
         place(g, j, side * R[j].r * 0.8, -R[j].r * 0.45);
-        g.rotateX(Math.sin(now * 5 + i * 1.7) * 0.4);
+        g.rotateX(0.35 + Math.sin(now * 2.4 + i * 1.7) * 0.3);
       });
 
       /* — aletas dorsales (InstancedMesh) — */
       if (spikes.current) {
         for (let i = 0; i < SPIKES; i++) {
-          const j = 2 + i * 2;
+          const j = 2 + i;
           const ring = R[j];
-          // apunta hacia arriba y un poco hacia atrás
-          tmpA.copy(ring.up).multiplyScalar(0.85).addScaledVector(ring.t, -0.5).normalize();
-          tmpB.copy(ring.side);
-          tmpC.crossVectors(tmpA, tmpB);
-          const sz = (1 - j / N) * 1.1 + 0.25;
-          tmpM.makeBasis(tmpC, tmpA, tmpB).scale(tmpB.set(sz, sz, sz * 0.35));
-          tmpM.setPosition(tmpA.multiplyScalar(ring.r * 0.95 + 0.1 * sz).add(ring.p));
+          // tamaño alterno; se ladean con la onda para que la cresta "ondee"
+          const u = j / N;
+          const sz = (0.4 + 0.5 * Math.sin(Math.PI * Math.min(u * 1.15 + 0.12, 1)) ** 0.7) * (i % 2 ? 0.72 : 1) * DRAGON_SCALE;
+          tmpC.crossVectors(ring.up, ring.t);
+          tmpA.copy(ring.up).addScaledVector(tmpC, Math.sin(now * 3 - j * 0.45) * 0.22).normalize();
+          tmpC.crossVectors(tmpA, ring.t).normalize();
+          tmpM.makeBasis(tmpC, tmpA, ring.t).scale(tmpB.set(sz, sz, sz));
+          tmpM.setPosition(tmpA.multiplyScalar(ring.r * 0.92).add(ring.p));
           spikes.current.setMatrixAt(i, tmpM);
         }
         spikes.current.instanceMatrix.needsUpdate = true;
@@ -476,7 +363,7 @@ export function Dragon() {
       p.vy = 0.2 + Math.random() * 0.5;
       p.vz = (Math.random() - 0.5) * 0.6;
       const silver = Math.random() < 0.4;
-      [p.r, p.g, p.b] = silver ? [2.2, 2.3, 2.8] : [3.4, 0.45, 0.25];
+      [p.r, p.g, p.b] = silver ? [1.1, 1.4, 2.4] : [2.6, 1.0, 0.3];
       s.sparkCursor = (s.sparkCursor + 1) % SPARKS;
     }
     let alive = 0;
@@ -499,37 +386,28 @@ export function Dragon() {
     if (sparks.current) sparks.current.visible = s.flying || alive > 0;
   }, -1);
 
-  const { black, plain, silver, red, eye, body, sg, sparkTex } = res;
+  const { skin, body, fin, tail: tailGeo, leg, sg, sparkTex } = res;
 
   return (
     <>
       <group ref={root} visible={false}>
-        <mesh ref={bodyMesh} geometry={body} material={black} castShadow frustumCulled={false} />
-        <instancedMesh ref={spikes} args={[undefined, undefined, SPIKES]} material={red} frustumCulled={false} castShadow>
-          <coneGeometry args={[0.09, 0.3, 4]} />
-        </instancedMesh>
+        <mesh ref={bodyMesh} geometry={body} material={skin.scales} castShadow frustumCulled={false} />
+        <instancedMesh ref={spikes} args={[fin, skin.crimson, SPIKES]} frustumCulled={false} />
         <group ref={head}>
-          <Head black={plain} silver={silver} red={red} eye={eye} />
+          <Head skin={skin} />
         </group>
-        {/* aleta de la cola: dos hojas rojas abiertas */}
         <group ref={tail}>
-          {[-1, 1].map((s) => (
-            <mesh key={s} material={red} position={[s * 0.12, 0.05, -0.28]} rotation={[-Math.PI / 2, 0, s * 0.5]} scale={[1, 1, 0.2]}>
-              <coneGeometry args={[0.16, 0.6, 4]} />
-            </mesh>
-          ))}
-          <mesh material={silver} position={[0, 0, -0.32]} rotation={[-Math.PI / 2, 0, 0]}>
-            <coneGeometry args={[0.04, 0.5, 4]} />
-          </mesh>
+          <mesh geometry={tailGeo} material={skin.crimson} scale={DRAGON_SCALE} />
         </group>
         {LEG_RINGS.map((_, i) => (
           <group key={i} ref={(g) => void (legs.current[i] = g)}>
-            <Leg black={plain} silver={silver} />
+            <mesh geometry={leg.limb} material={skin.scales} scale={DRAGON_SCALE} />
+            <mesh geometry={leg.claws} material={skin.horn} scale={DRAGON_SCALE} />
           </group>
         ))}
       </group>
       <points ref={sparks} geometry={sg} frustumCulled={false} visible={false} raycast={() => {}}>
-        <pointsMaterial size={0.22} map={sparkTex} vertexColors transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} sizeAttenuation />
+        <pointsMaterial size={0.16} map={sparkTex} vertexColors transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} sizeAttenuation />
       </points>
       {/* nubes de las patas y estela: carga aparte, no retrasa la escena */}
       <Suspense fallback={null}>
