@@ -25,7 +25,7 @@ export type ProjectStatus = 'completed' | 'in-progress' | 'coming-soon';
 export type ProjectContext = 'professional' | 'academic' | 'personal';
 
 export interface ProjectLink {
-  kind: 'repo' | 'demo' | 'docs';
+  kind: 'repo' | 'demo' | 'docs' | 'download' | 'instagram';
   url: string;
 }
 

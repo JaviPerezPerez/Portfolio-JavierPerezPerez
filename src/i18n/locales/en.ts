@@ -53,7 +53,7 @@ const en: Translation = {
       academic: 'Academic',
       personal: 'Personal',
     },
-    linkKind: { repo: 'Code', demo: 'Demo', docs: 'Docs' },
+    linkKind: { repo: 'Code', demo: 'Demo', docs: 'Docs', download: 'Download', instagram: 'Instagram' },
   },
   skills: {
     stack: 'Technical arsenal',

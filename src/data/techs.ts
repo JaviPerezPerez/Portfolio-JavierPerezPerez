@@ -23,6 +23,7 @@ export const TECHS = {
   gsap: { label: 'GSAP', category: 'frontend', tier: 'familiar' },
   framermotion: { label: 'Framer Motion', category: 'frontend', tier: 'familiar' },
   blender: { label: 'Blender', category: 'frontend', tier: 'familiar' },
+  tauri: { label: 'Tauri', category: 'frontend', tier: 'familiar' },
   // Backend
   java: { label: 'Java', category: 'backend', tier: 'main', showInSkills: true },
   spring: { label: 'Spring Boot', category: 'backend', tier: 'solid', showInSkills: true },
@@ -36,6 +37,7 @@ export const TECHS = {
   laravel: { label: 'Laravel', category: 'backend', tier: 'solid', showInSkills: true },
   rest: { label: 'APIs REST', category: 'backend', tier: 'main', showInSkills: true },
   telegram: { label: 'Telegram Bot API', category: 'backend', tier: 'solid' },
+  rust: { label: 'Rust', category: 'backend', tier: 'familiar' },
   // Bases de datos
   mysql: { label: 'MySQL', category: 'database', tier: 'main', showInSkills: true },
   postgresql: { label: 'PostgreSQL', category: 'database', tier: 'solid', showInSkills: true },
