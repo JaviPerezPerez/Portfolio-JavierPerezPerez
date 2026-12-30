@@ -56,7 +56,7 @@ const es = {
       academic: 'Académico',
       personal: 'Personal',
     },
-    linkKind: { repo: 'Código', demo: 'Demo', docs: 'Documentación' },
+    linkKind: { repo: 'Código', demo: 'Demo', docs: 'Documentación', download: 'Descargar', instagram: 'Instagram' },
   },
   skills: {
     stack: 'Arsenal técnico',

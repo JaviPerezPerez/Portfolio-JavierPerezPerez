@@ -79,10 +79,10 @@ function ProjectList() {
       </p>
       <ul className="space-y-3">
         {sortedProjects.map((p) => {
-          const repo = p.links.find((l) => l.kind === 'repo');
+          const mainLink = p.links.find((l) => l.kind === 'repo' || l.kind === 'download');
           return (
             <li key={p.id} data-reveal>
-              {/* El botón del título cubre toda la tarjeta; el enlace al código queda por encima */}
+              {/* El botón del título cubre toda la tarjeta; el enlace al código o a la descarga queda por encima */}
               <div
                 className={`group relative w-full rounded-sm border p-4 text-left transition hover:-translate-y-0.5 hover:bg-white/[0.04] has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-gold ${
                   p.featured ? 'border-gold/50 bg-gold/[0.06] shadow-[0_0_24px_rgb(217_164_65/0.12)]' : 'border-parchment/15'
@@ -100,9 +100,9 @@ function ProjectList() {
                 </h3>
                 <p className="mb-3 text-sm text-parchment/65">{p.tagline[lang]}</p>
                 <TechChips project={p} />
-                {repo && (
+                {mainLink && (
                   <div className="relative z-10 mt-3 flex w-fit">
-                    <LinkButton link={repo} />
+                    <LinkButton link={mainLink} />
                   </div>
                 )}
               </div>

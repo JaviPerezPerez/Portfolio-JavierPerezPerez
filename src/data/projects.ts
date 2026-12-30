@@ -16,6 +16,83 @@ function gallery(id: string, alts: [string, string][]): ProjectImage[] {
  */
 export const PROJECTS: Project[] = [
   {
+    id: 'planner',
+    featured: true,
+    status: 'completed',
+    context: 'personal',
+    period: { from: '2026-12', to: '2026-12' },
+    title: { es: 'Planner', en: 'Planner' },
+    tagline: {
+      es: 'Tu día, tu semana y tu año en una app de escritorio para Windows 11',
+      en: 'Your day, your week and your year in one desktop app for Windows 11',
+    },
+    summary: {
+      es: 'Aplicación de escritorio publicada y descargable que reúne tareas, calendario semanal, hábitos, metas del año y un Vision Board. Funciona sin cuenta y sin nube: los datos se quedan en el ordenador. Está en español e inglés y añade widgets de escritorio y captura rápida desde cualquier programa.',
+      en: 'A published, downloadable desktop app that brings together tasks, a weekly calendar, habits, yearly goals and a Vision Board. It works with no account and no cloud: data stays on the computer. It is available in Spanish and English, and adds desktop widgets and quick capture from any program.',
+    },
+    problem: {
+      es: 'Las tareas acaban en una app, los hábitos en otra, el calendario en una tercera y las metas del año en una nota que nadie vuelve a abrir.',
+      en: 'Tasks end up in one app, habits in another, the calendar in a third and the goals for the year in a note nobody opens again.',
+    },
+    solution: {
+      es: 'Una sola ventana donde cada parte alimenta a las demás. Escribes «gym lun mie vie 7:00» o «dentista mañana 16:00» y cada idea va a su sitio: hábitos, semana o lista.',
+      en: 'A single window where each part feeds the others. You type “gym mon wed fri 7am” or “dentist tomorrow 4pm” and each idea goes where it belongs: habits, week or list.',
+    },
+    decisions: {
+      es: [
+        { title: 'Tauri y Rust para lo nativo', text: 'La interfaz es React, y Rust se ocupa de la bandeja, el atajo global, los avisos, las copias de seguridad y las ventanas flotantes. El instalador ocupa unos 3 MB.' },
+        { title: 'Una sola vía de escritura', text: 'Cada cambio se ve al momento y su guardado en SQLite entra en una cola. Si falla, la app avisa y recarga los datos. Los widgets solo tienen permiso de lectura: para escribir, se lo piden a la ventana principal.' },
+        { title: 'Texto natural sin IA', text: 'Un analizador propio reconoce días, fechas, horas y duraciones en español e inglés. Funciona sin conexión y no envía lo que escribes a ningún servicio.' },
+        { title: 'Migraciones que no se editan', text: 'Una migración ya publicada no se toca: cada cambio va en un archivo nuevo. Así, actualizar conserva los datos, y las copias de la 1.0 se pueden restaurar en la 1.1.' },
+      ],
+      en: [
+        { title: 'Tauri and Rust for native features', text: 'The interface is React, while Rust handles the tray, the global shortcut, notifications, backups and floating windows. The installer is about 3 MB.' },
+        { title: 'A single write path', text: 'Every change shows instantly and its save to SQLite joins a queue. If it fails, the app warns you and reloads the data. Widgets only have read permission: to write, they ask the main window.' },
+        { title: 'Natural text without AI', text: 'A custom parser recognises days, dates, times and durations in Spanish and English. It works offline and sends nothing you type to any service.' },
+        { title: 'Migrations are never edited', text: 'Once published, a migration is left alone: each change goes in a new file. Updates therefore keep your data, and 1.0 backups can be restored in 1.1.' },
+      ],
+    },
+    highlights: {
+      es: [
+        'Dos versiones publicadas en GitHub, con instaladores, huellas SHA-256 y guía de usuario.',
+        'Semana con tareas que se arrastran y se estiran, y metas con hitos y un radar de áreas de vida.',
+        'Espacios Personal, Trabajo y Estudio, cada uno con sus tareas, hábitos y widgets.',
+        'Cabecera opcional con un estanque koi animado cuya luz cambia según la hora.',
+        'Recap anual en diapositivas, con una tarjeta que se guarda como imagen.',
+        '241 pruebas automáticas con Vitest, además de las de Rust.',
+      ],
+      en: [
+        'Two versions published on GitHub, with installers, SHA-256 checksums and a user guide.',
+        'Weekly view with tasks you drag and stretch, plus goals with milestones and a radar of life areas.',
+        'Personal, Work and Study spaces, each with its own tasks, habits and widgets.',
+        'Optional header with an animated koi pond whose light changes with the time of day.',
+        'Yearly recap in slides, with a card you can save as an image.',
+        '241 automated tests with Vitest, plus the Rust ones.',
+      ],
+    },
+    stack: ['tauri', 'rust', 'react', 'typescript', 'tailwind', 'framermotion', 'sqlite', 'vite', 'vitest', 'git'],
+    gallery: gallery('planner', [
+      ['Vista Hoy con el estanque koi, el plan del día, las tres prioridades, los hábitos y el sueño', 'Today view with the koi pond, the plan for the day, top three priorities, habits and sleep'],
+      ['Calendario semanal con las tareas por horas y un resumen de la semana', 'Weekly calendar with tasks by hour and a summary of the week'],
+      ['Áreas de vida con su radar y metas del año con hitos', 'Life areas with their radar and yearly goals with milestones'],
+      ['Vision Board con imágenes, frases y cifras', 'Vision Board with images, phrases and figures'],
+      ['Widgets de escritorio y captura rápida sobre un fondo ilustrado', 'Desktop widgets and quick capture over an illustrated wallpaper'],
+      ['Espacio de trabajo con listas reutilizables, contadores, notas y cuenta atrás', 'Work space with reusable lists, counters, notes and countdown'],
+      ['Modo Personalizar para mover, renombrar y cambiar de tamaño los widgets', 'Customize mode to move, rename and resize widgets'],
+      ['El estanque koi al amanecer, de día, al atardecer y de noche', 'The koi pond at dawn, by day, at sunset and at night'],
+      ['Recap anual con la tarjeta resumen de 2026', 'Yearly recap with the 2026 summary card'],
+      ['La vista Hoy en inglés', 'The Today view in English'],
+    ]),
+    links: [
+      { kind: 'download', url: 'https://github.com/JaviPerezPerez/Planner-Releases' },
+      { kind: 'instagram', url: 'https://www.instagram.com/planner2027.app/' },
+    ],
+    note: {
+      es: 'Las capturas usan datos ficticios. Código privado: el repositorio público contiene los instaladores y la guía de usuario.',
+      en: 'Screenshots use fictional data. Private code: the public repository contains the installers and the user guide.',
+    },
+  },
+  {
     id: 'cine-3d',
     featured: true,
     status: 'completed',
